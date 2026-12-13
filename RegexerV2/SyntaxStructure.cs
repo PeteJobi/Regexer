@@ -592,8 +592,9 @@ namespace RegexerV2
             ]
         });
 
-        public static void ResolveReferences()
+        static SyntaxStructure()
         {
+            //Resolve references.
             ZeroOrOneAnyPatterns.Content = AnyPattern;
             ZeroOrOneAnyPatternsReplace.Content = AnyPatternReplace;
             ReplaceStructure.Content = ScanTreeToResolveReferences(ReplaceStructure.Content, []);

@@ -6,9 +6,9 @@ using static RegexerV2.SyntaxStructure;
 
 namespace RegexerV2
 {
-    internal class SyntaxParser
+    internal static class SyntaxParser
     {
-        public (IEnumerable<Token>? AlreadyTyped, List<SuggestionToken> Suggestions) ParsePatternWithSuggestions(string input, int start, int end, int index, Structure[] structure, int si, bool withSuggestions)
+        public static (IEnumerable<Token>? AlreadyTyped, List<SuggestionToken> Suggestions) ParsePatternWithSuggestions(string input, int start, int end, int index, Structure[] structure, int si, bool withSuggestions)
         {
             switch (structure[si])
             {
@@ -381,7 +381,7 @@ namespace RegexerV2
             }
         }
 
-        private List<SuggestionToken> AddAncestorToSuggestions(List<SuggestionToken> suggestions, TokenName ancestorTokenName)
+        private static List<SuggestionToken> AddAncestorToSuggestions(List<SuggestionToken> suggestions, TokenName ancestorTokenName)
         {
             if (ancestorTokenName == TokenName.None) return suggestions;
             foreach (var suggestion in suggestions)

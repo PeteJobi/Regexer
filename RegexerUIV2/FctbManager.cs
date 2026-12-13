@@ -49,7 +49,6 @@ namespace RegexerUIV2
             //new (new SolidBrush(Color.FromArgb(34, 139, 34)), BaseBrush, FontStyle.Bold),      // Forest Green
         ];
 
-        private readonly Regexer.Parser _regexerParser = new ();
         private readonly Dictionary<Style, StyleIndex> _allStyles = new();
         private readonly HashSet<string> _patternLabels = new();
         private readonly HashSet<string> _patternWithCapturesLabels = new();
@@ -131,14 +130,14 @@ namespace RegexerUIV2
             IEnumerable<SyntaxStructure.Token>? tokens;
             if (textBox.Range.End == textBox.Selection.End)
             {
-                (tokens, _suggestionTokens) = _regexerParser.ParsePatternWithSuggestions(textBox.Text, isReplacePattern);
+                (tokens, _suggestionTokens) = Regexer.Parser.ParsePatternWithSuggestions(textBox.Text, isReplacePattern);
             }
             else
             {
-                tokens = _regexerParser.ParsePattern(textBox.Text, isReplacePattern);
+                tokens = Regexer.Parser.ParsePattern(textBox.Text, isReplacePattern);
                 var fragmentBeforeCursor = textBox.Range.GetIntersectionWith(new Range(textBox, textBox.Range.Start, textBox.Selection.End));
                 _suggestionTokens = fragmentBeforeCursor.Length == 0 ? []
-                    : _regexerParser.ParsePatternWithSuggestions(textBox.Text, 0, fragmentBeforeCursor.Length, isReplacePattern).Suggestions;
+                    : Regexer.Parser.ParsePatternWithSuggestions(textBox.Text, 0, fragmentBeforeCursor.Length, isReplacePattern).Suggestions;
             }
             HighlightPatternSyntax(textBox, tokens!, isReplacePattern);
         }

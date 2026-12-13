@@ -13,7 +13,6 @@ namespace RegexerV2
         private readonly TimeSpan _regexTimeout;
         private bool _ignoreCasing;
         private bool hasNewLine, hasMl, hasSol;
-        private readonly Parser _parser = new();
         private const string PrefixSpaceLabel = "__space__";
         private readonly StringBuilder patternBuilder = new();
         private readonly Dictionary<string, PatternData> patternMap = new();
@@ -23,13 +22,11 @@ namespace RegexerV2
         public Regexer()
         {
             _regexTimeout = TimeSpan.FromSeconds(10);
-            ResolveReferences();
         }
 
         public Regexer(TimeSpan regexTimeout)
         {
             _regexTimeout = regexTimeout;
-            ResolveReferences();
         }
 
         public void SetExactWhiteSpace(bool exactWhiteSpace) => _exactWhiteSpace = exactWhiteSpace;
@@ -50,7 +47,7 @@ namespace RegexerV2
 
         private RegexerResult AutoRegexInner(string input, string find, string replace, CancellationToken cancellationToken)
         {
-            var patternStructure = _parser.ParsePattern(find, false).ToArray();
+            var patternStructure = Parser.ParsePattern(find, false).ToArray();
             cancellationToken.ThrowIfCancellationRequested();
 
             patternBuilder.Clear();
@@ -73,7 +70,7 @@ namespace RegexerV2
             }
             cancellationToken.ThrowIfCancellationRequested();
 
-            patternStructure = [.. _parser.ParsePattern(replace, true)];
+            patternStructure = [.. Parser.ParsePattern(replace, true)];
             cancellationToken.ThrowIfCancellationRequested();
 
             patternBuilder.Clear();
@@ -1355,30 +1352,29 @@ namespace RegexerV2
             public bool IsMultiMatch { get; set; }
         }
 
-        public class Parser
+        public static class Parser
         {
-            private readonly SyntaxParser _parser = new();
-            private readonly Structure[] _findStructureArray = [FindStructure];
-            private readonly Structure[] _replaceStructureArray = [ReplaceStructure];
+            private static readonly Structure[] FindStructureArray = [FindStructure];
+            private static readonly Structure[] ReplaceStructureArray = [ReplaceStructure];
 
-            public IEnumerable<Token> ParsePattern(string pattern, bool isReplace)
+            public static IEnumerable<Token> ParsePattern(string pattern, bool isReplace)
             {
-                return _parser.ParsePatternWithSuggestions(pattern, 0, pattern.Length, 0, isReplace ? _replaceStructureArray : _findStructureArray, 0, false).AlreadyTyped!;
+                return SyntaxParser.ParsePatternWithSuggestions(pattern, 0, pattern.Length, 0, isReplace ? ReplaceStructureArray : FindStructureArray, 0, false).AlreadyTyped!;
             }
 
-            public IEnumerable<Token> ParsePattern(string pattern, int patternStart, int patternEnd, bool isReplace)
+            public static IEnumerable<Token> ParsePattern(string pattern, int patternStart, int patternEnd, bool isReplace)
             {
-                return _parser.ParsePatternWithSuggestions(pattern, patternStart, patternEnd, patternStart, isReplace ? _replaceStructureArray : _findStructureArray, 0, false).AlreadyTyped!;
+                return SyntaxParser.ParsePatternWithSuggestions(pattern, patternStart, patternEnd, patternStart, isReplace ? ReplaceStructureArray : FindStructureArray, 0, false).AlreadyTyped!;
             }
 
-            public (IEnumerable<Token>? AlreadyTyped, List<SuggestionToken> Suggestions) ParsePatternWithSuggestions(string pattern, bool isReplace)
+            public static (IEnumerable<Token>? AlreadyTyped, List<SuggestionToken> Suggestions) ParsePatternWithSuggestions(string pattern, bool isReplace)
             {
-                return _parser.ParsePatternWithSuggestions(pattern, 0, pattern.Length, 0, isReplace ? _replaceStructureArray : _findStructureArray, 0, true);
+                return SyntaxParser.ParsePatternWithSuggestions(pattern, 0, pattern.Length, 0, isReplace ? ReplaceStructureArray : FindStructureArray, 0, true);
             }
 
-            public (IEnumerable<Token>? AlreadyTyped, List<SuggestionToken> Suggestions) ParsePatternWithSuggestions(string pattern, int patternStart, int patternEnd, bool isReplace)
+            public static (IEnumerable<Token>? AlreadyTyped, List<SuggestionToken> Suggestions) ParsePatternWithSuggestions(string pattern, int patternStart, int patternEnd, bool isReplace)
             {
-                return _parser.ParsePatternWithSuggestions(pattern, patternStart, patternEnd, patternStart, isReplace ? _replaceStructureArray : _findStructureArray, 0, true);
+                return SyntaxParser.ParsePatternWithSuggestions(pattern, patternStart, patternEnd, patternStart, isReplace ? ReplaceStructureArray : FindStructureArray, 0, true);
             }
         }
     }
@@ -1446,10 +1442,10 @@ namespace RegexerV2
     {
         public required List<IndividualMatch> IndividualMatches { get; set; }
 
-        //public override string ToString()
-        //{
-        //    return $"{Index}, {Length}, {string.Join(", ", IndividualMatches.Select(i => $"<{i}>"))}";
-        //}
+        public override string ToString()
+        {
+            return $"{Index}, {Length}, {string.Join(", ", IndividualMatches.Select(i => $"<{i}>"))}";
+        }
     }
 
     public class IndividualMatch(string label, List<MatchData> captures)
