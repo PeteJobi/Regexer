@@ -23,13 +23,13 @@ namespace RegexerV2
         public Regexer()
         {
             _regexTimeout = TimeSpan.FromSeconds(10);
-            SetupCyclicRelationships();
+            ResolveReferences();
         }
 
         public Regexer(TimeSpan regexTimeout)
         {
             _regexTimeout = regexTimeout;
-            SetupCyclicRelationships();
+            ResolveReferences();
         }
 
         public void SetExactWhiteSpace(bool exactWhiteSpace) => _exactWhiteSpace = exactWhiteSpace;

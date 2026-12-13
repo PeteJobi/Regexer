@@ -592,7 +592,7 @@ namespace RegexerV2
             ]
         });
 
-        public static void SetupCyclicRelationships()
+        public static void ResolveReferences()
         {
             ZeroOrOneAnyPatterns.Content = AnyPattern;
             ZeroOrOneAnyPatternsReplace.Content = AnyPatternReplace;
