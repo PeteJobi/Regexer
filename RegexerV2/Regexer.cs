@@ -349,7 +349,7 @@ namespace RegexerV2
             switch (children[2].Name)
             {
                 case TokenName.Evaluate:
-                    var replacement = Evaluate(pattern, ((ComplexToken)children[2]).Children[^1], index, 0, count, 0, ReadOnlySpan<char>.Empty);
+                    var replacement = Evaluate(pattern, ((ComplexToken)children[2]).Children[^1], index - 1, 0, count, 0, ReadOnlySpan<char>.Empty);
                     patternBuilder.Append(replacement);
                     return replacement.ToString().Length;
                 case TokenName.Addition:
@@ -864,7 +864,7 @@ namespace RegexerV2
 
                 case TokenName.Capitalize:
                     var capitalizeModifier = pattern.AsSpan(children[2].Index, children[2].Length);
-                    if (!TryGetCapture(out capture)) return 0;
+                    if (!TryGetCapture(out capture) || capture.Length == 0) return 0;
                     patternBuilder.Append(capitalizeModifier switch
                     {
                         "u" => capture.Value.ToUpper(), //u: Upper case
@@ -1017,7 +1017,7 @@ namespace RegexerV2
             var hasPrecedingNewLine = spaceStartIndexOffset != 0;
 
             patternBuilder.Append("(?:");
-            if (!hasPrecedingNewLine) patternBuilder.Append("(?<=(?:^|\\n))"); //See MultiLineGreedy Test
+            if (!hasPrecedingNewLine) patternBuilder.Append(@"(?<=(?:^|\n))"); //See MultiLineGreedy Test
             var singleLineStructureStartIndex = patternBuilder.Length;
             if (hasPrecedingNewLine) patternBuilder.Append(NewLineWithPrefixSpace()).Append(precedingSpace);
             else patternBuilder.Append(precedingSpace); //At start of pattern, no need to match a new line before the first line
@@ -1046,6 +1046,7 @@ namespace RegexerV2
             }
             else patternBuilder.Append($"{restriction}{quantifier}");
             if (label != null) patternBuilder.Append(')');
+            patternBuilder.Append(@"(?=\r|$)"); //Every line must reach the end of its line, even if the line pattern ends with a lazy capture
             var singleLineStructureLength = patternBuilder.Length - singleLineStructureStartIndex;
             if (!hasPrecedingNewLine)
             {
