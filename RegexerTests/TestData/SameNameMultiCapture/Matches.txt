@@ -1,14 +1,112 @@
-﻿[
+[
   {
     "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "adjective",
+          "Captures": [
+            {
+              "Index": 2,
+              "Length": 3,
+              "Text": "big"
+            }
+          ]
+        },
+        {
+          "Label": "articleAndNoun",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 1,
+              "Text": "A"
+            },
+            {
+              "Index": 6,
+              "Length": 4,
+              "Text": "ball"
+            }
+          ]
+        }
+      ],
       "Index": 0,
-      "Length": 7,
-      "Text": "(madam)"
+      "Length": 10,
+      "Text": "A big ball"
     },
     "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "adjective",
+          "Captures": []
+        },
+        {
+          "Label": "articleAndNoun",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 6,
+              "Text": "A ball"
+            }
+          ]
+        }
+      ],
       "Index": 0,
-      "Length": 7,
-      "Text": "{madam}"
+      "Length": 6,
+      "Text": "A ball"
+    }
+  },
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "adjective",
+          "Captures": [
+            {
+              "Index": 17,
+              "Length": 8,
+              "Text": "gorgeous"
+            }
+          ]
+        },
+        {
+          "Label": "articleAndNoun",
+          "Captures": [
+            {
+              "Index": 12,
+              "Length": 4,
+              "Text": "Five"
+            },
+            {
+              "Index": 26,
+              "Length": 5,
+              "Text": "women"
+            }
+          ]
+        }
+      ],
+      "Index": 12,
+      "Length": 19,
+      "Text": "Five gorgeous women"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "adjective",
+          "Captures": []
+        },
+        {
+          "Label": "articleAndNoun",
+          "Captures": [
+            {
+              "Index": 8,
+              "Length": 10,
+              "Text": "Five women"
+            }
+          ]
+        }
+      ],
+      "Index": 8,
+      "Length": 10,
+      "Text": "Five women"
     }
   }
 ]

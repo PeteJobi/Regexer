@@ -1,4 +1,5 @@
 using NCalc;
+using NCalc.Exceptions;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -78,7 +79,7 @@ public class Regexer
         {
             var rep = fasterMl
                 //? @"(?<${mlName}FirstLine>[^\r\n]*?)(\r\n(\k<space>?${mlSpace}(?<${mlName}NextLines>([^\S\r\n]*)[^\r\n]*?))?)*?"
-                ? @"(?<${mlName}FirstLine>[^\r\n]*?)(\r\n((?<${mlName}NextLines>\s*)|(\k<space>?${mlSpace}(?<${mlName}NextLines>([^\r\n]+)?))))*?"
+                ? @"(?<${mlName}FirstLine>[^\r\n]*?)(\r\n(\k<space>?${mlSpace}(?<${mlName}NextLines>[^\r\n]*?)))*?"
                 : @"(?<${mlName}FirstLine>([^\r\n]+)?)(\r\n\k<space>?${mlSpace}(?<${mlName}NextLines>([^\r\n]+)?))*?";
             find = Regex.Replace(find, @"(?<mlSpace>[^\S\r\n]+)?\[(?<mlName>\w+)\\\|ml\]", rep);
         }
@@ -575,9 +576,9 @@ public class Regexer
         try
         {
             var expr = new Expression(expression);
-            return expr.ToLambda<int>()();
+            return expr.Evaluate<int>();
         }
-        catch (EvaluationException e)
+        catch (NCalcEvaluationException e)
         {
             throw new ArithmeticException($"Expression \"{expression}\" could not be evaluated.", e);
         }
