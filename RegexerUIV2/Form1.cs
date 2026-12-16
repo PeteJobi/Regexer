@@ -46,7 +46,8 @@ namespace RegexerUIV2
             InitializeComponent();
             InitializeFcTextBoxes();
             GetTemplates();
-            regexer = new Regexer(TimeSpan.FromMinutes(10));
+            regexer = new Regexer();
+            regexer.SetRegexTimeout(TimeSpan.FromMinutes(10));
             tokenSource = new CancellationTokenSource();
             loadingProgressBar.Visible = false;
             prevBut.Enabled = false;

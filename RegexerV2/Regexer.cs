@@ -10,8 +10,8 @@ namespace RegexerV2
     public class Regexer
     {
         private bool _exactWhiteSpace;
-        private readonly TimeSpan _regexTimeout;
         private bool _ignoreCasing;
+        private TimeSpan regexTimeout = Regex.InfiniteMatchTimeout;
         private bool hasNewLine, hasMl, hasSol;
         private const string PrefixSpaceLabel = "__space__";
         private readonly StringBuilder patternBuilder = new();
@@ -19,19 +19,11 @@ namespace RegexerV2
         public static readonly RegexerResult CancelledResult = new("Cancelled");
         public static readonly RegexerResult NoMatchesResult = new("No matches found");
 
-        public Regexer()
-        {
-            _regexTimeout = TimeSpan.FromSeconds(10);
-        }
-
-        public Regexer(TimeSpan regexTimeout)
-        {
-            _regexTimeout = regexTimeout;
-        }
-
         public void SetExactWhiteSpace(bool exactWhiteSpace) => _exactWhiteSpace = exactWhiteSpace;
 
         public void SetIgnoreCasing(bool ignoreCasing) => _ignoreCasing = ignoreCasing;
+
+        public void SetRegexTimeout(TimeSpan timeout) => regexTimeout = timeout;
 
         public async Task<RegexerResult> AutoRegexAsync(string input, string find, string replace, CancellationToken cancellationToken)
         {
@@ -59,7 +51,7 @@ namespace RegexerV2
             if (hasNewLine || hasMl) patternBuilder.Insert(0, $@"(?<{PrefixSpaceLabel}>[^\S\r\n]*)".AsSpan());
             if(hasSol) patternBuilder.Insert(0, @"(?<=(?:^|\n))".AsSpan());
             find = patternBuilder.ToString();
-            var matches = Regex.Matches(input, find, _ignoreCasing ? RegexOptions.IgnoreCase : RegexOptions.None, _regexTimeout);
+            var matches = Regex.Matches(input, find, _ignoreCasing ? RegexOptions.IgnoreCase : RegexOptions.None, regexTimeout);
             try
             {
                 if (matches.Count == 0) return NoMatchesResult;
