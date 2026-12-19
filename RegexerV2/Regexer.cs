@@ -604,9 +604,10 @@ namespace RegexerV2
 
             void ProcessRegex(FreeTextToken regexToken)
             {
-                if(label != null) patternBuilder.Append($"(?<{label}>");
+                patternBuilder.Append(label == null ? "(?:" : $"(?<{label}>");
                 ProcessPlainText(pattern, regexToken);
-                if(label != null) patternBuilder.Append(')');
+                if (pattern[regexToken.Index + regexToken.Length - 1] == '\\') patternBuilder.Append("\\)");
+                else patternBuilder.Append(')');
             }
         }
 
@@ -1011,8 +1012,8 @@ namespace RegexerV2
             patternBuilder.Append("(?:");
             if (!hasPrecedingNewLine) patternBuilder.Append(@"(?<=(?:^|\n))"); //See MultiLineGreedy Test
             var singleLineStructureStartIndex = patternBuilder.Length;
-            if (hasPrecedingNewLine) patternBuilder.Append(NewLineWithPrefixSpace()).Append(precedingSpace);
-            else patternBuilder.Append(precedingSpace); //At start of pattern, no need to match a new line before the first line
+            if (hasPrecedingNewLine) patternBuilder.Append(NewLineWithPrefixSpace()); //At start of pattern, no need to match a new line before the first line
+            patternBuilder.Append(precedingSpace);
             if (label != null) patternBuilder.Append($"(?<{label}>");
             var restriction = @"[^\r\n]".AsSpan();
             var quantifier = "*".AsSpan();
@@ -1042,7 +1043,7 @@ namespace RegexerV2
             var singleLineStructureLength = patternBuilder.Length - singleLineStructureStartIndex;
             if (!hasPrecedingNewLine)
             {
-                patternBuilder.Append("(?:").Append(NewLineWithPrefixSpace()).Append(precedingSpace);
+                patternBuilder.Append("(?:").Append(NewLineWithPrefixSpace());
                 patternBuilder.Append(patternBuilder, singleLineStructureStartIndex, singleLineStructureLength);
                 patternBuilder.Append($"){quantifierInner}");
             }
@@ -1086,13 +1087,8 @@ namespace RegexerV2
                 var whiteSpaceLength = 0;
                 if (s != order[0] || spaceStartIndexOffset > 0)
                 {
-                    patternBuilder.AppendLine();
-                    whiteSpaceLength += 2;
-                }
-                if (hasNewLine || hasMl)
-                {
-                    patternBuilder.Append(matchCaptureData.Match.Groups[PrefixSpaceLabel].Value);
-                    whiteSpaceLength += matchCaptureData.Match.Groups[PrefixSpaceLabel].Length;
+                    patternBuilder.AppendLine().Append(matchCaptureData.Match.Groups[PrefixSpaceLabel].Value);
+                    whiteSpaceLength += 2 + matchCaptureData.Match.Groups[PrefixSpaceLabel].Length;
                 }
                 patternBuilder.Append(precedingSpace);
                 whiteSpaceLength += precedingSpace.Length;
