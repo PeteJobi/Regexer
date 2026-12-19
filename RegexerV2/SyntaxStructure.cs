@@ -534,47 +534,50 @@ namespace RegexerV2
             ]
         };
 
-        private static readonly Or StartOrEndOfPattern = new()
+        private static readonly Vary StartOrEndOfPattern = new(StructureQuantifier.ZERO_OR_ONE, new Or
         {
-            Contents = [
-                new Anchor(AnchorType.START_OF_PATTERN, new Vary(StructureQuantifier.ZERO_OR_ONE, new And
+            Contents =
+            [
+                new Anchor(AnchorType.START_OF_PATTERN, new And
                 {
                     Name = TokenName.KeyPattern,
-                    Contents = [
+                    Contents =
+                    [
                         OpenerSymbol,
                         new Symbol("^"),
                         CloserSymbol
                     ]
-                })),
-                new Anchor(AnchorType.END_OF_PATTERN, new Vary(StructureQuantifier.ZERO_OR_ONE, new And
+                }),
+                new Anchor(AnchorType.END_OF_PATTERN, new And
                 {
                     Name = TokenName.KeyPattern,
-                    Contents = [
+                    Contents =
+                    [
                         OpenerSymbol,
                         new Symbol("$"),
                         CloserSymbol
                     ]
-                }))
+                })
             ]
-        };
+        });
 
         private static readonly Or AnyPattern = new() { Contents = [Pattern, Unordered, MultiLine, StartOrEndOfPattern] };
 
         private static readonly Or AnyPatternReplace = new() { Contents = [PatternReplace, MatchMultipleReplace, UnorderedReplace, MultiLineReplace, MatchIndexReplace] };
 
         public static readonly Vary FindStructure = new (StructureQuantifier.ZERO_OR_MORE, new Or
+        {
+            Contents = [
+                MultiLine,
+                new And //Other patterns
                 {
-                    Contents = [
-                        MultiLine,
-                        new And //Other patterns
-                        {
-                            Contents =
-                            [
-                                new FreeText(FreeTextType.PRE_PATTERN_TEXT, OpenerSymbol, NewLineSymbol){ Name = TokenName.FreeText, CanBeEmpty = true },
-                                ZeroOrOneAnyPatterns
-                            ]
-                        }
+                    Contents =
+                    [
+                        new FreeText(FreeTextType.PRE_PATTERN_TEXT, OpenerSymbol, NewLineSymbol){ Name = TokenName.FreeText, CanBeEmpty = true },
+                        ZeroOrOneAnyPatterns
                     ]
+                }
+            ]
         });
 
         public static readonly Vary ReplaceStructure = new(StructureQuantifier.ZERO_OR_MORE, new Or
