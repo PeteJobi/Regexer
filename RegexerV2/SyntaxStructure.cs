@@ -606,7 +606,11 @@ namespace RegexerV2
             switch (structure)
             {
                 case Reference reference:
-                    var resolvedReference = (Structure)Copy(reference.CurrentNode, ModificationsToBranch(reference.Modifications), true);
+                    var resolvedReference = (Structure)Copy(
+                        reference.CurrentNode is Reference innerReference 
+                            ? ScanTreeToResolveReferences(innerReference, alreadyResolved)
+                            : reference.CurrentNode,
+                        ModificationsToBranch(reference.Modifications), true);
                     return ScanTreeToResolveReferences(resolvedReference, alreadyResolved);
                 case Vary vary:
                     if (!alreadyResolved.Add(vary)) return structure;
