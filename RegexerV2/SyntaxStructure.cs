@@ -290,17 +290,6 @@ namespace RegexerV2
                                             ]
                                         })
                                     ]
-                                },
-                                new And
-                                {
-                                    Contents = [
-                                        new Vary(StructureQuantifier.ZERO_OR_ONE, new FreeText(FreeTextType.LABEL, StartPlainTextSymbol){ Name = TokenName.Label }),
-                                        StartPlainTextSymbol,
-                                        new FreeText(FreeTextType.PLAIN_TEXT, EndPlainTextSymbol){ Name = TokenName.PlainText, CanBeEmpty = true },
-                                        EndPlainTextSymbol
-                                    ]
-                                }
-                            ]
                         },
                         new And
                         {
@@ -354,6 +343,15 @@ namespace RegexerV2
                                         MatchMultipleSingleLineStructures
                                     ]
                                 }
+                            ]
+                        },
+                        new And
+                        {
+                            Contents = [
+                                new Vary(StructureQuantifier.ZERO_OR_ONE, new FreeText(FreeTextType.LABEL, StartPlainTextSymbol){ Name = TokenName.Label }),
+                                StartPlainTextSymbol,
+                                new FreeText(FreeTextType.PLAIN_TEXT, EndPlainTextSymbol){ Name = TokenName.PlainText, CanBeEmpty = true },
+                                EndPlainTextSymbol
                             ]
                         }
                     ]
