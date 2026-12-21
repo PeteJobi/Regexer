@@ -158,7 +158,6 @@ namespace RegexerUIV2
                                 _allSuggestions.Add(new SuggestionItem("/", "/", GetResource("DivisionText"), string.Empty));
                                 _allSuggestions.Add(new SuggestionItem("%", "%", GetResource("ModuloText"), string.Empty));
                                 break;
-                                break;
                             case FreeTextType.SINGLE_LINE_PRE_PATTERN_TEXT:
                                 if (AlreadyAdded(suggestionToken.Ancestors, freeTextToken)) break;
                                 switch (suggestionToken.Ancestors[^1])
@@ -176,6 +175,9 @@ namespace RegexerUIV2
                                         break;
                                     case TokenName.Addition:
                                         _allSuggestions.Add(new SuggestionItem(TypeTextHere("additional text"), string.Empty));
+                                        break;
+                                    case TokenName.Composite:
+                                        _allSuggestions.Add(new SuggestionItem(TypeTextHere("text/patterns"), string.Empty));
                                         break;
                                     case TokenName.MultiLine:
                                         //This is 'replace' version of multiline (see MultiLineReplace). No need to suggest that single line text can appear before the multiline
@@ -369,7 +371,7 @@ namespace RegexerUIV2
                                         }
                                         break;
                                     case "<>":
-                                        _allSuggestions.Add(new SuggestionItem("<> (Reverse order)", symbol.Value, GetResource("MatchMultipleReverseTitle"), GetResource("MatchMultipleReverseText")));
+                                        _allSuggestions.Add(new SuggestionItem("<> (Reverse order)", symbol.Value, GetResource("MatchMultipleReverseTitle"), GetResource("MatchMultipleReverseText")) { TextInsertionIndex = suggestionToken.PlacementIndex });
                                         break;
                                     case ":":
                                         _allSuggestions.Add(suggestionToken.Ancestors[^1] switch
@@ -398,7 +400,16 @@ namespace RegexerUIV2
                                         _allSuggestions.Add(new SuggestionItem("# (Match number)", symbol.Value, GetResource("MatchNumberTitle"), GetResource("MatchNumberText")));
                                         break;
                                     case "##":
-                                        _allSuggestions.Add(new SuggestionItem("## (Sub-match number)", symbol.Value, GetResource("SubMatchNumberTitle"), GetResource("SubMatchNumberText")));
+                                        _allSuggestions.Add(new SuggestionItem("## (Sub-match number)", symbol.Value, GetResource("SubMatchNumberTitle"), GetResource("SubMatchNumberText")) { TextInsertionIndex = suggestionToken.PlacementIndex });
+                                        break;
+                                    case "(":
+                                        _allSuggestions.Add(new SuggestionItem("( <Match>", symbol.Value, GetResource("CompositeTitle"), GetResource("CompositeText")));
+                                        break;
+                                    case "||":
+                                        _allSuggestions.Add(new SuggestionItem("|| (Or)", symbol.Value, GetResource("CompositeOrText"), string.Empty) { TextInsertionIndex = suggestionToken.PlacementIndex });
+                                        break;
+                                    case ")":
+                                        _allSuggestions.Add(new SuggestionItem(") (Close match)", ")]]", GetResource("CompositeTitle"), GetResource("CompositeText")));
                                         break;
                                     default:
                                         throw new ArgumentOutOfRangeException();

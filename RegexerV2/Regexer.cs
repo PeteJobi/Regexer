@@ -486,6 +486,10 @@ namespace RegexerV2
                 {
                     ProcessRegex((FreeTextToken)elements[labelIndex + 2]);
                 }
+                else if (elements[labelIndex + 2].Name == TokenName.Composite)
+                {
+                    ProcessComposite((ComplexToken)elements[labelIndex + 2]);
+                }
                 else if (elements[labelIndex + 2].Name == TokenName.Closer)
                 {
                     patternBuilder.Append($"(?<{label}>{restriction}{quantifier})");
@@ -493,6 +497,10 @@ namespace RegexerV2
                 else if (elements[labelIndex + 3].Name == TokenName.PlainText)
                 {
                     ProcessRegex((FreeTextToken)elements[labelIndex + 3]);
+                }
+                else if (elements[labelIndex + 3].Name == TokenName.Composite)
+                {
+                    ProcessComposite((ComplexToken)elements[labelIndex + 3]);
                 }
                 else
                 {
@@ -604,10 +612,27 @@ namespace RegexerV2
 
             void ProcessRegex(FreeTextToken regexToken)
             {
-                patternBuilder.Append(label == null ? "(?:" : $"(?<{label}>");
+                if (label != null) patternBuilder.Append($"(?<{label}>");
+                else patternBuilder.Append("(?:");
                 ProcessPlainText(pattern, regexToken);
                 if (pattern[regexToken.Index + regexToken.Length - 1] == '\\') patternBuilder.Append("\\)");
                 else patternBuilder.Append(')');
+            }
+
+            void ProcessComposite(ComplexToken compositeToken)
+            {
+                if (label != null) patternBuilder.Append($"(?<{label}>");
+                else patternBuilder.Append("(?:");
+                foreach (var child in compositeToken.Children)
+                {
+                    if (child.Name == TokenName.Symbol)
+                    {
+                        patternBuilder.Append("|");
+                        continue;
+                    }
+                    ProcessFindFullStructure(pattern, ((ComplexToken)child).Children);
+                }
+                patternBuilder.Append(')');
             }
         }
 

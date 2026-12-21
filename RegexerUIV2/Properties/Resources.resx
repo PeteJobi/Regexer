@@ -480,4 +480,13 @@
   <data name="SubMatchCountText" xml:space="preserve">
     <value>Use d to represent the total number of sub-matches in multi-match patterns like 'm' and 'ml'</value>
   </data>
+  <data name="CompositeTitle" xml:space="preserve">
+    <value>Composite patterns (x|y|z)</value>
+  </data>
+  <data name="CompositeText" xml:space="preserve">
+    <value>Use this to group multiple patterns into one capture, you can also treat it like an "any of" pattern using the || separator to match one of the specified patterns. (a||b) matches either a or b.</value>
+  </data>
+  <data name="CompositeOrText" xml:space="preserve">
+    <value>Use this to specify another match that may be captured</value>
+  </data>
 </root>

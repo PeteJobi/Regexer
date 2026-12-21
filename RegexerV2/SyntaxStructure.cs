@@ -15,6 +15,9 @@ namespace RegexerV2
         private static readonly Symbol CommaSymbol = new(",");
         private static readonly Symbol StartPlainTextSymbol = new("{");
         private static readonly Symbol EndPlainTextSymbol = new("}");
+        private static readonly Symbol StartGroupSymbol = new("(");
+        private static readonly Symbol OrGroupDemarcateSymbol = new("||");
+        private static readonly Symbol EndGroupSymbol = new(")");
         private static readonly Symbol NewLineSymbol = new("\r\n");
         private static readonly Vary ZeroOrOneAnyPatterns = new(StructureQuantifier.ZERO_OR_ONE, AnyPattern){ ReturnNullIfNull = true };
         private static readonly Vary ZeroOrOneAnyPatternsReplace = new(StructureQuantifier.ZERO_OR_ONE, AnyPatternReplace){ ReturnNullIfNull = true };
@@ -22,6 +25,7 @@ namespace RegexerV2
         internal static readonly FreeText SingleLineFreeText = new(FreeTextType.SINGLE_LINE_PRE_PATTERN_TEXT, CloserSymbol, OpenerSymbol)
             { Name = TokenName.FreeText, ProceedIfInvalidAfterEncountered = [CloserSymbol], CanBeEmpty = true };
 
+        private static readonly string[] SingleLineStructureToFreeTextPath = [nameof(Vary.Content), nameof(And.Contents), "0"];
         private static readonly string[] SingleLineStructureToAnyPatternPath =
             [nameof(Vary.Content), nameof(And.Contents), "1", nameof(Vary.Content), nameof(Or.Contents)];
 
@@ -258,38 +262,35 @@ namespace RegexerV2
                     Contents =
                     [
                         new FreeText(FreeTextType.LABEL, CloserSymbol){ Name = TokenName.Label },
-                        new Or
+                        new And
                         {
                             Contents = [
-                                new And
+                                LabelBeforeDemarcate,
+                                new Vary(StructureQuantifier.ZERO_OR_ONE, new And
                                 {
                                     Contents = [
-                                        LabelBeforeDemarcate,
-                                        new Vary(StructureQuantifier.ZERO_OR_ONE, new And
+                                        DemarcateAfterLabelSymbol,
+                                        new OneOrMoreNoRepeat
                                         {
-                                            Contents = [
-                                                DemarcateAfterLabelSymbol,
-                                                new OneOrMoreNoRepeat
+                                            Name = TokenName.RestrictionQuantifierNewLine,
+                                            Contents =
+                                            [
+                                                new Or
                                                 {
-                                                    Name = TokenName.RestrictionQuantifierNewLine,
                                                     Contents =
                                                     [
-                                                        new Or
-                                                        {
-                                                            Contents =
-                                                            [
-                                                                new Modifier("w"),
-                                                                new Modifier("d"),
-                                                                new Modifier("s")
-                                                            ]
-                                                        },
-                                                        Quantifier,
-                                                        new Modifier("l"),
+                                                        new Modifier("w"),
+                                                        new Modifier("d"),
+                                                        new Modifier("s")
                                                     ]
                                                 },
+                                                Quantifier,
+                                                new Modifier("l"),
                                             ]
-                                        })
+                                        },
                                     ]
+                                })
+                            ]
                         },
                         new And
                         {
@@ -352,6 +353,21 @@ namespace RegexerV2
                                 StartPlainTextSymbol,
                                 new FreeText(FreeTextType.PLAIN_TEXT, EndPlainTextSymbol){ Name = TokenName.PlainText, CanBeEmpty = true },
                                 EndPlainTextSymbol
+                            ]
+                        },
+                        new And
+                        {
+                            Contents = [
+                                new Vary(StructureQuantifier.ZERO_OR_ONE, new FreeText(FreeTextType.LABEL, StartGroupSymbol){ Name = TokenName.Label }),
+                                StartGroupSymbol,
+                                new Vary(StructureQuantifier.ONE_OR_MORE, new Reference(SingleLineStructuresWithoutMultiLine, [
+                                    //Add OrGroupDemarcateSymbol and EndOrGroupSymbol to SingleLineFreeText.CannotContain and replace SingleLineFreeText.ProceedIfInvalidAfterEncountered
+                                    new Modification([.. SingleLineStructureToFreeTextPath, nameof(FreeText.CannotContain), "2"],
+                                        new ArrayItemValue([OrGroupDemarcateSymbol, EndGroupSymbol], ArrayItemAction.Insert)),
+                                    new Modification([.. SingleLineStructureToFreeTextPath, nameof(FreeText.ProceedIfInvalidAfterEncountered)],
+                                        new[] { OrGroupDemarcateSymbol, EndGroupSymbol })
+                                ])){ Name = TokenName.Composite, Separator = OrGroupDemarcateSymbol },
+                                EndGroupSymbol
                             ]
                         }
                     ]
@@ -729,7 +745,7 @@ namespace RegexerV2
         {
             None, FreeText, PlainText, Pattern, KeyPattern, Label, RestrictionQuantifierNewLine, ExactAmountQuantifier, MaxAmountQuantifier, Optional, Symbol, Modifier, MultiLine, Unordered, UnorderedGroup, Opener, Closer, Demarcate, Demarcate2,
             Demarcate3, SingleLineStructure, MatchMultiple, MatchMultipleReplace, MatchMultipleReorder, MatchMultipleSortByCapture, MatchMultipleMatch, MultiLineReplace, MultiLineMatch, Duplicate, DuplicateSeparator, Capitalize, Evaluate,
-            DemarcateAfterLabel, Quantifier, StartMiddleEnd, StartIntervalEnd, Indices, Addition
+            DemarcateAfterLabel, Quantifier, StartMiddleEnd, StartIntervalEnd, Indices, Addition, Composite
         }
         public class Token
         {

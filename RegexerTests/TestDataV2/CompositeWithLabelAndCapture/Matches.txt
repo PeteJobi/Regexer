@@ -1,0 +1,140 @@
+[
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "num",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 1,
+              "Text": "5"
+            }
+          ]
+        },
+        {
+          "Label": "numText",
+          "Captures": []
+        },
+        {
+          "Label": "text",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 1,
+              "Text": "5"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 8,
+      "Text": "5 apples"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "num",
+          "Captures": [
+            {
+              "Index": 10,
+              "Length": 9,
+              "Text": "Digits: 5"
+            },
+            {
+              "Index": 18,
+              "Length": 1,
+              "Text": "5"
+            }
+          ]
+        },
+        {
+          "Label": "numText",
+          "Captures": []
+        },
+        {
+          "Label": "text",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 1,
+              "Text": "5"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 20,
+      "Text": "5 apples (Digits: 5)"
+    }
+  },
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "num",
+          "Captures": []
+        },
+        {
+          "Label": "numText",
+          "Captures": [
+            {
+              "Index": 10,
+              "Length": 4,
+              "Text": "five"
+            }
+          ]
+        },
+        {
+          "Label": "text",
+          "Captures": [
+            {
+              "Index": 10,
+              "Length": 8,
+              "Text": "five big"
+            }
+          ]
+        }
+      ],
+      "Index": 10,
+      "Length": 15,
+      "Text": "five big apples"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "num",
+          "Captures": []
+        },
+        {
+          "Label": "numText",
+          "Captures": [
+            {
+              "Index": 39,
+              "Length": 11,
+              "Text": "Words: five"
+            },
+            {
+              "Index": 46,
+              "Length": 4,
+              "Text": "five"
+            }
+          ]
+        },
+        {
+          "Label": "text",
+          "Captures": [
+            {
+              "Index": 22,
+              "Length": 8,
+              "Text": "five big"
+            }
+          ]
+        }
+      ],
+      "Index": 22,
+      "Length": 29,
+      "Text": "five big apples (Words: five)"
+    }
+  }
+]

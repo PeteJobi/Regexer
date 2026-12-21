@@ -1,0 +1,1 @@
+﻿[[text([[num|d]]||[[numText|w]] big)]] apples

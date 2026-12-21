@@ -1,0 +1,2 @@
+﻿5 apples (Digits: 5)
+five big apples (Words: five)

@@ -1,0 +1,30 @@
+[
+  {
+    "InputMatch": {
+      "IndividualMatches": [],
+      "Index": 0,
+      "Length": 12,
+      "Text": "The five men"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [],
+      "Index": 0,
+      "Length": 1,
+      "Text": "-"
+    }
+  },
+  {
+    "InputMatch": {
+      "IndividualMatches": [],
+      "Index": 14,
+      "Length": 11,
+      "Text": "The six men"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [],
+      "Index": 3,
+      "Length": 1,
+      "Text": "-"
+    }
+  }
+]
