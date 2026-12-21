@@ -352,8 +352,13 @@ namespace RegexerV2
                             var parse = ParsePatternWithSuggestions(input, start, end, index + result.Length, structure, si + 1, withSuggestions);
                             if(pos < end || freeText.Type is not FreeTextType.PRE_PATTERN_TEXT and not FreeTextType.SINGLE_LINE_PRE_PATTERN_TEXT) suggestions.AddRange(parse.Suggestions);
                             if (parse.AlreadyTyped != null) return (parse.AlreadyTyped.Prepend(result), suggestions);
-                            if (freeText.Type == FreeTextType.SINGLE_LINE_PRE_PATTERN_TEXT && notContain == freeText.ProceedIfInvalidAfterEncountered?.Value)
-                                return ([result], suggestions);
+                            if (freeText is { Type: FreeTextType.SINGLE_LINE_PRE_PATTERN_TEXT, ProceedIfInvalidAfterEncountered: not null })
+                            {
+                                foreach (var symbol in freeText.ProceedIfInvalidAfterEncountered)
+                                {
+                                    if(symbol.Value == notContain) return ([result], suggestions);
+                                }
+                            }
                             shouldContinue = freeText.Type is not (FreeTextType.LABEL or FreeTextType.DIGITS);
                             return (null, suggestions);
                         }

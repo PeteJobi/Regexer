@@ -20,7 +20,7 @@ namespace RegexerV2
         private static readonly Vary ZeroOrOneAnyPatternsReplace = new(StructureQuantifier.ZERO_OR_ONE, AnyPatternReplace){ ReturnNullIfNull = true };
         private static readonly FreeText LabelBeforeDemarcate = new(FreeTextType.LABEL, DemarcateAfterLabelSymbol) { Name = TokenName.Label };
         internal static readonly FreeText SingleLineFreeText = new(FreeTextType.SINGLE_LINE_PRE_PATTERN_TEXT, CloserSymbol, OpenerSymbol)
-            { Name = TokenName.FreeText, ProceedIfInvalidAfterEncountered = CloserSymbol, CanBeEmpty = true };
+            { Name = TokenName.FreeText, ProceedIfInvalidAfterEncountered = [CloserSymbol], CanBeEmpty = true };
 
         private static readonly string[] SingleLineStructureToAnyPatternPath =
             [nameof(Vary.Content), nameof(And.Contents), "1", nameof(Vary.Content), nameof(Or.Contents)];
@@ -688,7 +688,7 @@ namespace RegexerV2
             public FreeTextType Type { get; set; } = type;
             public Symbol[] CannotContain { get; set; } = cannotContain;
             public bool CanBeEmpty { get; set; }
-            public Symbol? ProceedIfInvalidAfterEncountered { get; set; }
+            public Symbol[]? ProceedIfInvalidAfterEncountered { get; set; }
             public override string ToString() => Type.ToString();
         }
         public class Whitespace : Structure
