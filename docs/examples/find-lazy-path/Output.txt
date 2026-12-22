@@ -1,0 +1,2 @@
+files/report.txt (in docs)
+logo.png (in images)

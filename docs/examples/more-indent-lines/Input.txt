@@ -1,0 +1,7 @@
+people:
+  ada:
+    first: Ada
+    last: Lovelace
+  alan:
+    first: Alan
+    last: Turing

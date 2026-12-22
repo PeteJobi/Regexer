@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Find patterns · Regexer Documentation</title>
+<meta name="description" content="Every pattern you can use in Regexer's Find box: captures, greedy and optional captures, restrictions, exact lengths, custom regex, repeated items, blocks of lines and more.">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/highlight.css">
+</head>
+<body>
+<div class="layout">
+
+<rx-include src="_nav.html"></rx-include>
+
+  <main>
+    <div class="content">
+
+      <div class="draft-banner">Draft: the documentation is still being written.</div>
+
+      <h1>Find patterns</h1>
+      <p class="lede">
+        Everything you can put inside <rx-find>[[«name=x»]]</rx-find> in the Find box, from a simple capture to blocks of lines
+        that can come in any order.
+      </p>
+      <p>
+        Most patterns start with a name and then add options after a bar, such as <rx-find>[[name|g]]</rx-find>.
+        Options that are letters can be combined: <rx-find>[[age|do]]</rx-find> uses both <code>d</code> and <code>o</code>.
+      </p>
+
+      <!-- ===================================================================== -->
+      <section id="captures">
+        <h2>Captures</h2>
+        <p>
+          <rx-find>[[name]]</rx-find> captures some text and calls it <code>name</code>, so you can use it in Replace.
+          A name can use letters, digits and underscores.
+        </p>
+        <p>
+          How much a capture takes depends on <strong>what comes after it</strong> in the pattern.
+          A capture takes as few characters as it can, at least one, and stops as soon as the rest of the pattern can match.
+          It never goes past the end of a line. The same <rx-find>[[name]]</rx-find> can capture a single character,
+          a word or a whole line:
+        </p>
+
+        <h3>A single character</h3>
+        <p>
+          With nothing after it, a capture has no reason to take more than one character.
+          So the pattern matches each character on its own:
+        </p>
+        <rx-example name="find-capture-characters" title="Put a full stop after every letter"></rx-example>
+
+        <h3>A word</h3>
+        <p>
+          Here the capture has to reach a <code>)</code>, so it takes everything up to the first one.
+          Each pair of brackets becomes a separate match:
+        </p>
+        <rx-example name="find-capture-words" title="Swap brackets for quotes"></rx-example>
+
+        <h3>A whole line</h3>
+        <p>
+          When a line break comes after a capture, it has to reach the end of the line. So it takes the whole line:
+        </p>
+        <rx-example name="find-capture-lines" title="Join each paragraph onto one line"></rx-example>
+        <p>
+          This is the idea to keep in mind with every pattern on this page:
+          the text <em>around</em> a capture decides where it starts and stops.
+        </p>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="greedy-optional">
+        <h2>Greedy and optional</h2>
+        <p>Two options change how much a capture takes:</p>
+        <div class="table-wrap">
+          <table class="ref">
+            <tr><th>Pattern</th><th>Takes</th></tr>
+            <tr><td><rx-find>[[name]]</rx-find></td><td>As little as possible, at least one character</td></tr>
+            <tr><td><rx-find>[[name|g]]</rx-find></td><td>As much as possible, at least one character</td></tr>
+            <tr><td><rx-find>[[name|o]]</rx-find></td><td>As little as possible, and it may be empty</td></tr>
+            <tr><td><rx-find>[[name|og]]</rx-find></td><td>As much as possible, and it may be empty</td></tr>
+          </table>
+        </div>
+
+        <h3>Greedy <code>g</code></h3>
+        <p>
+          A greedy capture takes as much of the line as it can, and gives back only what the rest of the pattern needs.
+          Use it when the text you want contains the very thing that comes after it.
+          Here, a folder path contains slashes, but only the <em>last</em> slash comes before the file name:
+        </p>
+        <rx-example name="find-greedy-path" title="Split a path into folder and file"></rx-example>
+        <p>Without the <code>g</code>, <rx-find>[[folder]]</rx-find> stops at the <em>first</em> slash:</p>
+        <rx-output name="find-lazy-path"></rx-output>
+
+        <h3>Optional <code>o</code></h3>
+        <p>
+          A normal capture needs at least one character, so a line with nothing there doesn't match at all.
+          With <code>o</code>, the capture may be empty:
+        </p>
+        <rx-example name="find-optional" title="Read settings, including empty ones"></rx-example>
+        <p>Without the <code>o</code>, the <code>user</code> line wouldn't match, and it would be left as it is.</p>
+
+        <div class="callout warn">
+          <span class="ct">At the end of a pattern, use <code>og</code>, not <code>o</code></span>
+          <p>
+            An optional capture takes as little as possible, and "as little as possible" is now nothing.
+            So at the very end of a pattern, <rx-find>[[key]]=[[value|o]]</rx-find> always captures an empty value,
+            and the value stays in the text:
+          </p>
+          <rx-output name="find-optional-end"></rx-output>
+          <p><rx-find>[[key]]=[[value|og]]</rx-find> takes the rest of the line, or nothing if there's nothing there:</p>
+          <rx-output name="find-optional-end-greedy"></rx-output>
+          <p>
+            Ending the pattern with <a href="#start-end"><rx-find>[[$]]</rx-find></a> works too:
+            <rx-find>[[key]]=[[value|o]][[$]]</rx-find> has to reach the end of the line.
+          </p>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="restrictions">
+        <h2>Restrictions</h2>
+        <p>A restriction limits which characters a capture may contain:</p>
+        <div class="table-wrap">
+          <table class="ref">
+            <tr><th>Pattern</th><th>Captures only</th></tr>
+            <tr><td><rx-find>[[name|w]]</rx-find></td><td>Word characters: letters, digits and underscores</td></tr>
+            <tr><td><rx-find>[[name|d]]</rx-find></td><td>Digits, 0 to 9</td></tr>
+            <tr><td><rx-find>[[name|s]]</rx-find></td><td>Spaces and tabs</td></tr>
+            <tr><td><rx-find>[[name|l]]</rx-find></td><td>Anything, <em>including line breaks</em></td></tr>
+          </table>
+        </div>
+        <p>
+          If the text in that position doesn't fit the restriction, there's no match.
+          That makes restrictions a good way to pick out only the lines you mean:
+        </p>
+        <rx-example name="find-restriction-digits" title="Only orders with a numeric ID"></rx-example>
+
+        <h3>Combining options</h3>
+        <p>
+          You can use one of <code>w</code>, <code>d</code> or <code>s</code>, and combine it with <code>l</code>
+          and the options from <a href="#greedy-optional">Greedy and optional</a> or <a href="#exact-lengths">Exact lengths</a>.
+          For example:
+        </p>
+        <ul>
+          <li><rx-find>[[age|do]]</rx-find> captures digits, or nothing.</li>
+          <li><rx-find>[[item|wg]]</rx-find> captures as many word characters as possible. It's a handy way to capture exactly one whole word.</li>
+          <li><rx-find>[[nums|dl]]</rx-find> captures digits and line breaks, so a column of numbers.</li>
+        </ul>
+
+        <h3>Across lines <code>l</code></h3>
+        <p>
+          Normally a capture stops at the end of its line. With <code>l</code>, it can continue onto the next ones.
+          Replace is empty here, so every comment is removed, including the one that spans two lines:
+        </p>
+        <rx-example name="find-restriction-lines" title="Remove HTML comments"></rx-example>
+        <p>
+          Without the <code>l</code>, only the one-line comment would be removed.
+          To work with lines one at a time, use <a href="#blocks-of-lines">blocks of lines</a> instead.
+        </p>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="exact-lengths">
+        <h2>Exact lengths</h2>
+        <p>Instead of "as little" or "as much as possible", you can say exactly how many characters to capture:</p>
+        <div class="table-wrap">
+          <table class="ref">
+            <tr><th>Pattern</th><th>Captures</th></tr>
+            <tr><td><rx-find>[[name|&lt;4&gt;]]</rx-find></td><td>Exactly 4 characters</td></tr>
+            <tr><td><rx-find>[[name|&lt;4-6&gt;]]</rx-find></td><td>4 to 6 characters, as many as possible</td></tr>
+            <tr><td><rx-find>[[name|&lt;4-&gt;]]</rx-find></td><td>At least 4 characters, as many as possible</td></tr>
+          </table>
+        </div>
+        <p>
+          Write the numbers without spaces. An exact length replaces <code>g</code> and <code>o</code>, so it can't be combined with them.
+          For something optional, start at zero, as in <rx-find>[[name|&lt;0-2&gt;]]</rx-find>.
+          It can be combined with a restriction:
+        </p>
+        <rx-example name="find-exact-date" title="Add dashes to dates"></rx-example>
+        <p>
+          <code>2026121</code> has only seven digits, so it doesn't match, and <code>ABCDEFGH</code> isn't digits.
+        </p>
+
+        <div class="callout warn">
+          <span class="ct">An exact length doesn't know where a word ends</span>
+          <p>
+            <rx-find>[[pin|d&lt;4-6&gt;]]</rx-find> happily takes the first six digits of a longer number:
+          </p>
+          <rx-example name="find-exact-range" title="PINs of 4 to 6 digits"></rx-example>
+          <p>
+            Put something after the capture to stop that. Here, <rx-find>PIN [[pin|d&lt;4-6&gt;]][[$]]</rx-find> would
+            only match when the digits reach the end of the line. See <a href="#start-end">Start and end</a>.
+          </p>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="reusing">
+        <h2>Reusing a capture</h2>
+        <p>
+          If you use the same name twice in Find, the second one doesn't capture anything new.
+          It has to match <em>exactly the same text</em> the first one captured.
+          Here, a tag only matches if it's closed with the same tag it was opened with:
+        </p>
+        <rx-example name="find-reuse-tags" title="Only correctly closed tags"></rx-example>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="custom-regex">
+        <h2>Custom regex</h2>
+        <p>
+          When nothing else fits, write a regular expression between curly braces.
+          <rx-find>[[name{«regex=x»}]]</rx-find> captures what the regex matches, and <rx-find>[[{«regex=x»}]]</rx-find>
+          matches it without capturing anything. Regexer uses
+          <a href="https://learn.microsoft.com/dotnet/standard/base-types/regular-expression-language-quick-reference">.NET regular expressions</a>.
+        </p>
+        <rx-example name="find-regex-spelling" title="Accept both spellings"></rx-example>
+        <rx-example name="find-regex-amount" title="Whole numbers and decimals"></rx-example>
+        <div class="callout tip">
+          <span class="ct">Closing braces</span>
+          <p>
+            The regex ends at the first <code>}</code>. To use one inside the regex, for example in <code>\d{3}</code>,
+            escape it with a backslash: <rx-find>[[n{\d{3\}}]]</rx-find>.
+          </p>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="groups">
+        <h2>Groups and alternatives</h2>
+        <p>
+          <rx-find>[[name(«first=a»||«second=b»)]]</rx-find> matches either <code>first</code> or <code>second</code>,
+          and captures whichever one it found. Separate the alternatives with two bars, and add as many as you need.
+          If you don't need the name, leave it out: <rx-find>[[(«first=a»||«second=b»)]]</rx-find>.
+        </p>
+        <rx-example name="find-composite-or" title="Match one of several words"></rx-example>
+        <p>
+          <code>sixty</code> isn't matched: the alternative <code>six</code> fits its start,
+          but <code> men</code> has to come straight after it.
+        </p>
+
+        <h3>Grouping patterns under one name</h3>
+        <p>
+          An alternative isn't limited to plain text. It can contain captures and most other patterns on this page,
+          such as <a href="#custom-regex">regex</a>, <a href="#optional-sections">optional sections</a>,
+          <a href="#repeated-items">lists</a> and other groups. With just one alternative, a group puts several
+          patterns under one name, and the captures inside still work on their own:
+        </p>
+        <rx-example name="find-composite-group" title="Capture a date and its parts"></rx-example>
+        <p>
+          The last capture is greedy, <rx-find>[[d|dg]]</rx-find>, because it ends the pattern.
+          See <a href="#greedy-optional">Greedy and optional</a>.
+        </p>
+
+        <h3>Captures in alternatives</h3>
+        <p>
+          Only one alternative matches, so the captures in the others are empty. In Replace, use
+          <a href="replace.html#if-found">Text if found</a> to write something only for the alternative that matched:
+        </p>
+        <rx-example name="find-composite-branches" title="Different captures for each alternative"></rx-example>
+        <p>
+          Give the captures in different alternatives different names. Using the same name twice
+          <a href="#reusing">reuses the capture</a>, so the second one has to match the same text as the first.
+        </p>
+
+        <div class="callout warn">
+          <span class="ct">The first alternative that fits wins</span>
+          <p>
+            Alternatives are tried from left to right, and the first one that fits is used, even if a later one would match more.
+            Here <code>X</code> comes before <code>XL</code>, so <code>XL</code> is matched as just <code>X</code>:
+          </p>
+        </div>
+        <rx-example name="find-composite-order" title="A shorter alternative first"></rx-example>
+        <p>Put longer alternatives before the ones they start with. With <rx-find>[[size(S||M||XL||X)]]</rx-find>:</p>
+        <rx-output name="find-composite-order-fixed"></rx-output>
+
+        <ul>
+          <li>
+            A group must stay on one line, and it can't contain <a href="#blocks-of-lines">blocks of lines</a>.
+          </li>
+          <li>
+            An alternative can't be empty. To make something optional, use an <a href="#optional-sections">optional section</a>:
+            <rx-find>colo[[o|u]]r</rx-find> rather than an empty alternative.
+          </li>
+          <li>
+            <code>)</code> ends the group, and <code>||</code> starts the next alternative.
+            To match them as text, <a href="more.html#escaping">escape</a> them: <code>\)</code> and <code>\|\|</code>.
+            A single <code>|</code> and an opening <code>(</code> need no escaping.
+          </li>
+        </ul>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="optional-sections">
+        <h2>Optional sections</h2>
+        <p>
+          <rx-find>[[name|o|«text=text»]]</rx-find> matches <code>text</code> if it's there, and skips it if it isn't.
+          The text can contain captures and other patterns.
+          If you don't need the name, leave it out: <rx-find>[[o|«text=text»]]</rx-find>.
+        </p>
+        <rx-example name="find-optional-section" title="Names with or without a title"></rx-example>
+        <p>
+          When a section is skipped, the captures inside it are empty.
+          In Replace, you can also add text only when a section was or wasn't found;
+          see <a href="replace.html#if-found">Text if found</a>.
+        </p>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="repeated-items">
+        <h2>Repeated items</h2>
+        <p>
+          <rx-find>[[name|m|{«separator=,»}]]</rx-find> matches one or more items with a separator between them,
+          like a comma-separated list. The separator goes between curly braces and is a
+          <a href="#custom-regex">regex</a>, so <rx-find>[[name|m|{,\s*}]]</rx-find> allows any spaces after each comma.
+        </p>
+        <p>
+          You can add a <a href="#greedy-optional">quantifier</a> or an <a href="#exact-lengths">exact length</a>
+          for the <em>number of items</em>, and then a pattern each item must match:
+        </p>
+        <p><rx-find>[[name|m|{«separator=,»}|«quantifier=g»|«item pattern=[[item]]»]]</rx-find></p>
+        <rx-example name="find-repeat-args" title="Rewrite a list of parameters"></rx-example>
+        <p>
+          In Replace, <rx-replace>[[args|m|, |[[name]]: [[type]]]]</rx-replace> outputs every item, joined with <code>, </code>,
+          and builds each one from its own pattern. The separator in Replace is plain text and can be a line break:
+        </p>
+        <rx-example name="find-repeat-list" title="Turn a list into bullet points"></rx-example>
+        <p>
+          The name is optional. <rx-find>[[m|{, }]]</rx-find> matches a list you don't need in Replace,
+          and the captures inside an unnamed list can still be used. See
+          <a href="#inner-captures">Using the captures inside</a> below.
+        </p>
+
+        <div class="callout warn">
+          <span class="ct">At the end of a pattern, make each item greedy</span>
+          <p>
+            In <code>m|{, }|g</code>, the <code>g</code> applies to the <em>number</em> of items, not their length.
+            Each item is still a plain capture, so at the very end of a pattern it takes a single character.
+            Then no separator follows, and the list stops after one item. Without an item pattern, each item is
+            captured just like <rx-find>[[name]]</rx-find>. Two ways to avoid this:
+          </p>
+          <ul>
+            <li>Give the items a greedy pattern, such as <rx-find>[[items|m|{, }|g|[[item|wg]]]]</rx-find>, as above.</li>
+            <li>
+              Put something after the list that it must reach, such as the <code>)</code> in
+              <rx-find>([[names|m|{, }]])</rx-find>, or <a href="#start-end"><rx-find>[[$]]</rx-find></a>
+              in <rx-find>tags: [[tag|m|{, }|g]][[$]]</rx-find>.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="blocks-of-lines">
+        <h2>Blocks of lines</h2>
+        <p>
+          <rx-find>[[name|ml]]</rx-find> matches one or more whole lines in a row. It's introduced in
+          <a href="getting-started.html#blocks-of-lines">Getting started</a>; here are all its options:
+        </p>
+        <p><rx-find>[[name|ml|«quantifier=g»|«line pattern=[[line]]»]]</rx-find></p>
+        <ul>
+          <li>In Find, it must be alone on its line, apart from indentation in front of it.</li>
+          <li>
+            The quantifier controls the <em>number of lines</em>. By default the block takes as few lines as it can,
+            so like a plain capture, at the end of a pattern it takes one line per match.
+            <code>g</code> takes as many lines as it can, <code>o</code> allows zero lines,
+            and <rx-find>[[name|ml|&lt;2-5&gt;]]</rx-find> sets a number of lines.
+          </li>
+          <li>Every line must match the line pattern, and its captures are captured again on each line.</li>
+          <li>Lines can be empty, unless the line pattern needs something on them.</li>
+        </ul>
+        <rx-example name="find-lines-items" title="Rewrite every line of a list"></rx-example>
+
+        <h3>Without a name</h3>
+        <p>
+          Like <code>m</code>, <code>ml</code> doesn't need a name. On its own, <rx-find>[[ml]]</rx-find> is a valid pattern:
+          it matches lines that you don't need in Replace.
+        </p>
+        <rx-example name="find-lines-bare" title="Empty every list"></rx-example>
+
+        <h3 id="inner-captures">Using the captures inside</h3>
+        <p>
+          The captures in an item or line pattern can be used in Replace by themselves,
+          as if each were its own <code>m</code> or <code>ml</code>. This works whether or not the outer pattern has a name.
+          <rx-replace>[[thing|ml]]</rx-replace> outputs every <code>thing</code> on its own line:
+        </p>
+        <rx-example name="find-lines-unlabeled" title="Keep only the names of the items"></rx-example>
+        <p>
+          In Replace, <code>m</code> and <code>ml</code> both work on any list or block, so you can also join
+          the captures from a block of lines into one line:
+        </p>
+        <rx-example name="find-lines-inner-joined" title="Join the items into one line"></rx-example>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="any-order">
+        <h2>Any order</h2>
+        <p>
+          <rx-find>[[name|u|«text=text»]]</rx-find> matches <code>text</code> that may or may not be there.
+          Put several next to each other, separated by spaces or on separate lines, and they can appear in any order.
+          It's made for things like attributes and settings, whose order doesn't matter:
+        </p>
+        <rx-example name="find-any-order-attrs" title="Put attributes in a fixed order"></rx-example>
+        <p>On separate lines, each item can be on any line of the group:</p>
+        <rx-example name="find-any-order-lines" title="Read settings in any order"></rx-example>
+        <ul>
+          <li>Every item is optional. A missing item leaves its captures empty.</li>
+          <li>Use <rx-find>[[u|«text=text»]]</rx-find> without a name to allow something without capturing it.</li>
+          <li>In Replace, you can add text only when an item was or wasn't found; see <a href="replace.html#if-found">Text if found</a>.</li>
+        </ul>
+        <div class="callout warn">
+          <span class="ct">Items that aren't listed can end up inside a capture</span>
+          <p>
+            The group doesn't reject unlisted items by itself. With <code>&lt;img src="a.png" width="5"&gt;</code>,
+            the example above still matches, and <rx-find>[[src]]</rx-find> captures <code>a.png" width="5</code>.
+            To prevent that, stop the capture from growing over a quote with a <a href="#custom-regex">custom regex</a>:
+            <rx-find>[[src{[^"]+}]]</rx-find>. The line with <code>width</code> then doesn't match at all.
+          </p>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="start-end">
+        <h2>Start and end</h2>
+        <p>
+          <rx-find>[[^]]</rx-find> at the start of a pattern means the match must start at the beginning of a line.
+          <rx-find>[[$]]</rx-find> at the end means it must finish at the end of a line.
+          Together they make the pattern match whole lines only:
+        </p>
+        <rx-example name="find-anchors" title="Replace a word only when it's the whole line"></rx-example>
+        <p>Without them, the <code>cat</code> in <code>catalog</code> and <code>bobcat</code> would be replaced too.</p>
+      </section>
+
+      <div class="next-page">
+        <span>Next</span>
+        <a href="replace.html">Replace patterns: change case, repeat, count, number and sort what you captured →</a>
+      </div>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

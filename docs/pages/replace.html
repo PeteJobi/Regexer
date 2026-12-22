@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Replace patterns · Regexer Documentation</title>
+<meta name="description" content="Everything you can do with captures in Regexer's Replace box: change case, repeat text, do arithmetic, number matches, add text to chosen matches, and sort lists.">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/highlight.css">
+</head>
+<body>
+<div class="layout">
+
+<rx-include src="_nav.html"></rx-include>
+
+  <main>
+    <div class="content">
+
+      <div class="draft-banner">Draft: the documentation is still being written.</div>
+
+      <h1>Replace patterns</h1>
+      <p class="lede">
+        What goes in the Replace box: the captures from Find, and options that change them on the way out.
+      </p>
+
+      <!-- ===================================================================== -->
+      <section id="using-captures">
+        <h2>Using captures</h2>
+        <p>
+          Every capture you named in Find can be used in Replace, in any order, as many times as you like,
+          or not at all. Everything else in Replace is plain text and is written out as it is.
+        </p>
+        <p>
+          A name that isn't in Find isn't a capture, so it's written out as it is.
+          If you see <rx-replace>[[something]]</rx-replace> in the Output, check its spelling in both boxes.
+        </p>
+        <p>The options on this page go after the name and a bar, as in Find: <rx-replace>[[name|c|u]]</rx-replace>.</p>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="case">
+        <h2>Changing case</h2>
+        <p><rx-replace>[[name|c|«option=u»]]</rx-replace> writes a capture in a different case:</p>
+        <div class="table-wrap">
+          <table class="ref">
+            <tr><th>Pattern</th><th>Writes</th><th><code>hello WORLD</code> becomes</th></tr>
+            <tr><td><rx-replace>[[name|c|u]]</rx-replace></td><td>Upper case</td><td><code>HELLO WORLD</code></td></tr>
+            <tr><td><rx-replace>[[name|c|l]]</rx-replace></td><td>Lower case</td><td><code>hello world</code></td></tr>
+            <tr><td><rx-replace>[[name|c|s]]</rx-replace></td><td>Sentence case: the first letter upper case, the rest lower case</td><td><code>Hello world</code></td></tr>
+            <tr><td><rx-replace>[[name|c|fu]]</rx-replace></td><td>The first letter upper case, the rest unchanged</td><td><code>Hello WORLD</code></td></tr>
+            <tr><td><rx-replace>[[name|c|fl]]</rx-replace></td><td>The first letter lower case, the rest unchanged</td><td><code>hello WORLD</code></td></tr>
+          </table>
+        </div>
+        <rx-example name="replace-case-camel" title="snake_case to camelCase"></rx-example>
+        <rx-example name="replace-case-methods" title="Upper-case the HTTP methods"></rx-example>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="repeat">
+        <h2>Repeating text</h2>
+        <p>
+          <rx-replace>[[name|d|«count=3»]]</rx-replace> writes a capture <code>count</code> times.
+          Add a separator to put text between the copies: <rx-replace>[[name|d|«count=3»|«separator=, »]]</rx-replace>.
+        </p>
+        <rx-example name="replace-repeat-laugh" title="Say it three times"></rx-example>
+        <p>
+          The count can be a number or a sum using the <a href="#variables">variables</a> below, such as <code>i</code>,
+          the number of the match. Each line is a match here, so each one gets one more star:
+        </p>
+        <rx-example name="replace-repeat-triangle" title="Draw a triangle"></rx-example>
+        <p>With <rx-replace>[[star|d|c-i+1]]</rx-replace>, the triangle would point the other way.</p>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="arithmetic">
+        <h2>Arithmetic</h2>
+        <p>
+          <rx-replace>[[name|e|«sum=m»]]</rx-replace> writes the result of a sum instead of the capture.
+          In the sum, <code>m</code> stands for the captured number:
+        </p>
+        <rx-example name="replace-arith-age" title="Add 10 to every age"></rx-example>
+
+        <h3 id="variables">Variables</h3>
+        <p>
+          These letters can be used in the sums of <code>e</code> and <code>d</code>.
+          <code>m</code> only works in <code>e</code>, since it's the value being changed.
+        </p>
+        <div class="table-wrap">
+          <table class="ref">
+            <tr><th>Letter</th><th>Stands for</th></tr>
+            <tr><td><code>m</code></td><td>The captured number</td></tr>
+            <tr><td><code>i</code></td><td>The number of this match, starting from 1</td></tr>
+            <tr><td><code>c</code></td><td>The number of matches</td></tr>
+            <tr><td><code>j</code></td><td>Inside a <a href="#lists">list or block</a>: the number of this item, starting from 1</td></tr>
+            <tr><td><code>d</code></td><td>Inside a <a href="#lists">list or block</a>: the number of items</td></tr>
+          </table>
+        </div>
+        <rx-example name="replace-arith-count" title="Say where each match is"></rx-example>
+
+        <p>
+          You can use <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>%</code> (remainder) and brackets,
+          as in <rx-replace>[[n|e|(m+3)*2]]</rx-replace>.
+        </p>
+        <div class="callout warn">
+          <span class="ct">Whole numbers only</span>
+          <p>
+            The captured text must be a whole number, so capture it with <code>d</code>.
+            Results are rounded to a whole number too, so use <code>/</code> with care.
+          </p>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="match-numbers">
+        <h2>Match numbers</h2>
+        <p><rx-replace>[[#]]</rx-replace> writes the number of the match, starting from 1:</p>
+        <rx-example name="replace-numbers" title="Number a list"></rx-example>
+        <p>
+          Inside a <a href="#lists">list or block</a>, <rx-replace in="[[x|m||…]]">[[##]]</rx-replace> writes the number of the item
+          within it, and <rx-replace>[[#]]</rx-replace> still writes the number of the whole match:
+        </p>
+        <rx-example name="replace-numbers-nested" title="Number groups and their items"></rx-example>
+        <p>
+          To start from another number or count down, add a sum: <rx-replace>[[#|e|«sum=i»]]</rx-replace>.
+          It can use <code>i</code> and <code>c</code> from the <a href="#variables">variables</a>.
+          With <code>##</code>, they mean the item's number and the number of items.
+        </p>
+        <rx-example name="replace-numbers-countdown" title="Number backwards"></rx-example>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="chosen-matches">
+        <h2>Text for chosen matches</h2>
+        <p>
+          <rx-replace>[[#|a|«which=x»|«text=text»]]</rx-replace> writes <code>text</code>, but only in the matches you choose.
+          There are three ways to choose them:
+        </p>
+        <div class="table-wrap">
+          <table class="ref">
+            <tr><th>Which</th><th>Chooses</th></tr>
+            <tr><td><code>x</code>, <code>y</code>, <code>z</code></td><td>The first match, the ones in the middle, and the last match. Combine them, as in <code>xy</code> for every match but the last.</td></tr>
+            <tr><td><code>2,4,5</code></td><td>The matches with these numbers</td></tr>
+            <tr><td><code>s:2,+:3,e:10</code></td><td>Every third match, starting from match 2 and ending at match 10. <code>+:</code> and <code>e:</code> can be left out: <code>+:</code> is then 1, and the matches go to the end.</td></tr>
+          </table>
+        </div>
+        <rx-example name="replace-chosen-xyz" title="First, middle and last"></rx-example>
+        <rx-example name="replace-chosen-zebra" title="Mark every other row"></rx-example>
+        <p>
+          The text can contain captures. Inside a <a href="#lists">list or block</a>, use <code>##</code> to choose
+          items instead of matches:
+        </p>
+        <rx-example name="replace-chosen-list" title="Put “and” before the last item"></rx-example>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="if-found">
+        <h2>Text if found</h2>
+        <p>
+          <rx-replace>[[name|o|«text=text»]]</rx-replace> writes <code>text</code> only if <code>name</code> captured something.
+          <rx-replace>[[name|oi|«text=text»]]</rx-replace> does the opposite: it writes <code>text</code> only if <code>name</code> is empty.
+          This is most useful with <a href="find.html#optional-sections">optional sections</a>:
+        </p>
+        <rx-example name="replace-found-title" title="Mention the title, or its absence"></rx-example>
+        <p>It works with any capture that can be empty, and the text can include the capture itself:</p>
+        <rx-example name="replace-found-empty" title="Fill in empty values"></rx-example>
+
+        <h3>Any-order items</h3>
+        <p>
+          For an <a href="find.html#any-order">any-order</a> item, use <code>u</code> and <code>ui</code> instead.
+          <rx-replace>[[name|u|«text=text»]]</rx-replace> writes <code>text</code> if the item was found, and
+          <rx-replace>[[name|ui|«text=text»]]</rx-replace> writes it if it wasn't:
+        </p>
+        <rx-example name="replace-found-attrs" title="Report missing alt text"></rx-example>
+        <p>
+          On its own, <rx-replace>[[name|u]]</rx-replace> writes the whole item as it was found, such as
+          <code>src="a.png"</code>. Spaces between any-order items in Replace are left out where an item is missing.
+        </p>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="lists">
+        <h2>Lists and blocks</h2>
+        <p>
+          <a href="find.html#repeated-items">Repeated items</a> and <a href="find.html#blocks-of-lines">blocks of lines</a>
+          capture many values under one name. In Replace you write them out like this:
+        </p>
+        <div class="table-wrap">
+          <table class="ref">
+            <tr><th>Pattern</th><th>Writes</th></tr>
+            <tr><td><rx-replace>[[name|m|«separator=, »]]</rx-replace></td><td>Every item, with <code>separator</code> between them</td></tr>
+            <tr><td><rx-replace>[[name|m|«separator=, »|«item pattern=[[item]]»]]</rx-replace></td><td>Every item, each built from <code>item pattern</code></td></tr>
+            <tr><td><rx-replace>[[name|ml]]</rx-replace></td><td>Every item on its own line</td></tr>
+            <tr><td><rx-replace>[[name|ml|«line pattern=[[line]]»]]</rx-replace></td><td>Every item on its own line, each built from <code>line pattern</code></td></tr>
+          </table>
+        </div>
+        <ul>
+          <li>The separator is plain text, not a regex. It can be empty, or a line break.</li>
+          <li>
+            <code>m</code> and <code>ml</code> both work for either kind: <code>ml</code> is <code>m</code> with a line break as the separator.
+            So you can write a block of lines on one line with <code>m</code>, or a list on separate lines with <code>ml</code>.
+          </li>
+          <li>The item pattern can use the captures inside the item, and <a href="#match-numbers"><code>##</code></a>.</li>
+          <li>
+            The captures inside an item can also be written out by themselves, as if they were lists:
+            see <a href="find.html#inner-captures">Using the captures inside</a>.
+          </li>
+        </ul>
+        <p>Text before and after an <code>ml</code> on the same line is repeated on every line:</p>
+        <rx-example name="replace-lists-wrap" title="Wrap every line in a tag"></rx-example>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="sorting">
+        <h2>Sorting and reversing</h2>
+        <p>
+          Add an order after the separator of an <code>m</code>, or after the <code>ml</code>, to change the order of the items:
+        </p>
+        <div class="table-wrap">
+          <table class="ref">
+            <tr><th>Order</th><th>Example</th><th>Puts the items in</th></tr>
+            <tr><td><code>&gt;</code></td><td><rx-replace>[[tags|m|, |&gt;]]</rx-replace></td><td>Ascending order: A to Z, or smallest first</td></tr>
+            <tr><td><code>&lt;</code></td><td><rx-replace>[[tags|m|, |&lt;]]</rx-replace></td><td>Descending order: Z to A, or largest first</td></tr>
+            <tr><td><code>&lt;&gt;</code></td><td><rx-replace>[[lines|ml|&lt;&gt;]]</rx-replace></td><td>Reverse order</td></tr>
+            <tr><td><code>&gt;:label</code></td><td><rx-replace>[[items|m|, |&gt;:num]]</rx-replace></td><td>Order of a capture inside each item. <code>&lt;:label</code> for descending.</td></tr>
+          </table>
+        </div>
+        <rx-example name="replace-sort-tags" title="Sort a list of tags"></rx-example>
+        <rx-example name="replace-sort-reverse" title="Reverse the order of lines"></rx-example>
+
+        <h3>Sorting by a capture</h3>
+        <p>
+          An item pattern can come after the order. Here the items are sorted by their number
+          and then rewritten:
+        </p>
+        <rx-example name="replace-sort-by" title="Sort by quantity"></rx-example>
+        <p>
+          Separate several orders with commas. The second order decides between items that are equal in the first,
+          and so on:
+        </p>
+        <rx-example name="replace-sort-multi" title="Oldest first, then by name"></rx-example>
+
+        <div class="callout warn">
+          <span class="ct">Numbers sort as numbers only when captured with <code>d</code></span>
+          <p>
+            Otherwise they're sorted as text, one character at a time, so <code>10</code> comes before <code>9</code>.
+            Text is sorted by character code, so upper-case letters come before lower-case ones: <code>B</code> before <code>a</code>.
+          </p>
+        </div>
+      </section>
+
+      <div class="next-page">
+        <span>Next</span>
+        <a href="more.html">Whitespace, escaping and options: the details that apply to every pattern →</a>
+      </div>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

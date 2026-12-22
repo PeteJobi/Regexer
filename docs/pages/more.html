@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whitespace, escaping and options · Regexer Documentation</title>
+<meta name="description" content="How Regexer treats spaces, tabs and indentation, how to write a literal [[ or ]], and the options that change how patterns match.">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/highlight.css">
+</head>
+<body>
+<div class="layout">
+
+<rx-include src="_nav.html"></rx-include>
+
+  <main>
+    <div class="content">
+
+      <div class="draft-banner">Draft: the documentation is still being written.</div>
+
+      <h1>Whitespace, escaping and options</h1>
+      <p class="lede">
+        The details that apply to every pattern: how spaces and indentation are matched, how to write the characters
+        Regexer would otherwise treat as a pattern, and the options that change how matching works.
+      </p>
+
+      <!-- ===================================================================== -->
+      <section id="whitespace">
+        <h2>Spaces and tabs</h2>
+        <p>
+          Spaces and tabs in Find don't have to match exactly. Any run of them matches any run of spaces or tabs in the Input,
+          so one space in Find also matches four spaces or a tab. There has to be at least one, though:
+          <code>a b</code> doesn't match <code>ab</code>.
+        </p>
+        <rx-example name="more-ws-spaces" title="Tidy up uneven spacing"></rx-example>
+        <p>
+          <code>size=3</code> isn't matched because it has no spaces around the <code>=</code>.
+          To make the spaces optional, use a <a href="find.html#custom-regex">regex</a> that allows none:
+          <rx-find>[[key|w]][[{[ \t]*}]]=[[{[ \t]*}]][[value|g]]</rx-find>.
+        </p>
+        <p>
+          If spacing matters, turn on <a href="#exact-whitespace">Exact whitespace</a>. Spaces and tabs then have to match exactly.
+        </p>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="indentation">
+        <h2>Indentation</h2>
+        <p>
+          When a Find pattern has more than one line, Regexer remembers how far the match is indented,
+          and treats each later line of the pattern as being indented that far too.
+          You write the pattern as if the match started at the left edge, and it matches at any indentation.
+        </p>
+        <p>
+          The Replace text works the same way: each new line in Replace starts with the match's indentation,
+          so the replacement lines up with the text around it.
+        </p>
+        <rx-example name="more-indent-lines" title="Lines with the same indentation"></rx-example>
+        <p>
+          The Find pattern's two lines have no indentation, but they match lines indented by four spaces,
+          because the second line is indented as much as the first. Both lines of the replacement are indented by four spaces too.
+        </p>
+        <p>
+          Indentation you <em>do</em> write in Find, after the first line, is extra indentation on top of the match's own.
+          Here the second line of the pattern is indented relative to the <code>if</code>:
+        </p>
+        <rx-example name="more-indent-code" title="Indentation relative to the first line"></rx-example>
+        <div class="callout tip">
+          <span class="ct">Blocks of lines</span>
+          <p>
+            The same goes for <a href="find.html#blocks-of-lines"><code>ml</code></a> blocks: spaces in front of
+            a multi-line placeholder are the indentation each of its lines must have, relative to the first line of the match.
+          </p>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="escaping">
+        <h2>Escaping special characters</h2>
+        <p>
+          Outside a pattern, almost everything is plain text, so you don't need to escape characters such as
+          <code>.</code>, <code>*</code>, <code>(</code> or <code>?</code> the way you would in a regex.
+          Only a few characters have a meaning: the brackets that start and end a pattern, and the closing brace of a regex.
+          A backslash makes the <em>one</em> character after it plain text:
+        </p>
+        <div class="table-wrap">
+          <table class="ref">
+            <thead><tr><th>Write</th><th>To get</th></tr></thead>
+            <tbody>
+              <tr><td><code>\[[</code></td><td>A literal <code>[[</code>. The first <code>[</code> is escaped, so the two never start a pattern. Works outside patterns, in Find or Replace, and in the text of a Replace pattern such as <code>o</code>.</td></tr>
+              <tr><td><code>\]]</code></td><td>A literal <code>]]</code> in the text of a Replace pattern: <code>o</code>, <code>oi</code>, <code>a</code> or the separator of <code>d</code>.</td></tr>
+              <tr><td><code>\}</code></td><td>A literal <code>}</code> between curly braces: in a <a href="find.html#custom-regex">custom regex</a> or an <code>m</code> separator.</td></tr>
+              <tr><td><code>\\</code></td><td>A literal backslash, when the character after it would otherwise be escaped.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout warn">
+          <span class="ct">Right before the closing brackets, escape both</span>
+          <p>
+            Because a backslash escapes only one character, <rx-replace>[[x|d|2|\]]]]</rx-replace> reads as an escaped <code>]</code>,
+            the closing <code>]]</code>, and a stray <code>]</code> after the pattern. To end the text with <code>]]</code>,
+            escape both brackets: <rx-replace>[[x|d|2|\]\]]]</rx-replace>.
+          </p>
+        </div>
+        <p>
+          A backslash is only an escape when the character after it would otherwise mean something.
+          Anywhere else it's plain text, so <code>C:\Users</code> needs no escaping.
+          For example, to turn wiki-style links into Markdown links, escape the brackets in front of the placeholder:
+        </p>
+        <rx-example name="more-escape-wiki" title="Match literal double brackets"></rx-example>
+        <p>
+          <rx-find>\[[</rx-find> is the text <code>[[</code>, <rx-find>[[page]]</rx-find> is a capture, and the <code>]]</code> after it is plain text.
+          A <code>]]</code> outside a pattern never needs escaping.
+        </p>
+        <p>
+          A backslash directly before a pattern would escape its first bracket, so double it when you want a backslash there.
+          This comes up with Windows paths:
+        </p>
+        <rx-example name="more-escape-path" title="A backslash just before a placeholder"></rx-example>
+        <p>
+          The first backslash in <code>C:\Users</code> is plain text. Each doubled one is an escaped backslash,
+          so it becomes one backslash, and the placeholders after them still work.
+        </p>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="options">
+        <h2>Options</h2>
+        <p>
+          Two options in the app's <b>Preferences</b> menu change what a Find pattern matches. Both are off by default.
+        </p>
+
+        <h3 id="exact-whitespace">Exact whitespace</h3>
+        <p>
+          Spaces and tabs in Find must match the Input exactly: one space matches only one space, and a tab only a tab.
+          Here is the same example as in <a href="#whitespace">Spaces and tabs</a>, with the option on:
+        </p>
+        <rx-example name="more-ws-exact" title="Only exact spacing matches"></rx-example>
+        <p>
+          Line breaks aren't affected: a line break in Find always matches a line break,
+          and indentation on later lines still counts from the <a href="#indentation">first line of the match</a>.
+        </p>
+
+        <h3 id="ignore-casing">Ignore Casing</h3>
+        <p>
+          Letters in Find match whether they're upper or lower case. This covers plain text, <a href="find.html#custom-regex">custom regex</a>
+          and <a href="find.html#reusing">reused captures</a>. Captures still keep the text exactly as it appears in the Input.
+        </p>
+        <rx-example name="more-ignore-case" title="Match a word in any case"></rx-example>
+        <p>
+          With the option off, only <code>todo: write tests</code> matches.
+          It doesn't change Replace: <a href="replace.html#sorting">sorting</a> still puts upper-case letters first.
+        </p>
+
+        <h3 id="app-preferences">Other preferences</h3>
+        <p>The rest of the Preferences menu changes how the app behaves, not what matches:</p>
+        <div class="table-wrap">
+          <table class="ref">
+            <thead><tr><th>Preference</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td>Process on button click</td><td>Off: the Output updates as you type. On: it updates only when you click the button or press F3, which helps with large inputs.</td></tr>
+              <tr><td>Sync tabs</td><td>Switching between the Matches and Sub matches tabs of the Input also switches the Output's, and the other way round.</td></tr>
+              <tr><td>Sync scroll</td><td>Scrolling the Input or the Output scrolls the other one with it.</td></tr>
+              <tr><td>Word wrap</td><td>Wraps long lines instead of scrolling sideways.</td></tr>
+              <tr><td>Line numbers</td><td>Shows line numbers next to the text.</td></tr>
+              <tr><td>Suggestion mode</td><td><i>Always</i> shows suggestions as you type a pattern. <i>On command</i> shows them only when you press Ctrl+Space.</td></tr>
+              <tr><td>Highlight mode</td><td><i>Multi-coloured</i> gives each capture its own colour, as in the examples here. <i>Mono-coloured</i> only shades whole matches.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="next-page">
+        <span>Next</span>
+        <a href="cheat-sheet.html">Cheat sheet: every pattern on one page →</a>
+      </div>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

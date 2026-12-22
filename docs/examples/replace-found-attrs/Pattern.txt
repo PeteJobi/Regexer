@@ -1,0 +1,1 @@
+<img [[s|u|src="[[src]]"]] [[a|u|alt="[[alt]]"]]>

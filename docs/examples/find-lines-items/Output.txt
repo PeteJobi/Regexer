@@ -1,0 +1,3 @@
+eggs x3
+milk x2
+apples x10

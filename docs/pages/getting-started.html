@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting started · Regexer Documentation</title>
+<meta name="description" content="Regexer is a multi-line find-and-replace tool for Windows. Describe the text you want with readable placeholders instead of regular expressions.">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/highlight.css">
+</head>
+<body>
+<div class="layout">
+
+<rx-include src="_nav.html"></rx-include>
+
+  <main>
+    <div class="content">
+
+      <div class="draft-banner">Draft: the documentation is still being written.</div>
+
+      <section id="intro">
+        <h1>Getting started</h1>
+        <p class="lede">
+          Regexer is a find-and-replace tool for Windows. You don't write a regular expression.
+          You type the text you're looking for and put <rx-find>[[placeholders]]</rx-find> where the text changes.
+          Your replacement can use the same placeholders to move, change or repeat what they captured.
+        </p>
+        <p>
+          Behind the scenes, Regexer turns your pattern into a regular expression and runs it for you.
+          You get most of the power of regex, and your patterns still look like the text they match.
+        </p>
+      </section>
+
+      <section id="four-boxes">
+        <h2>The four boxes</h2>
+        <p>Regexer has four text boxes:</p>
+        <div class="boxes">
+          <div class="box"><b>Input</b><p>The text you want to search through.</p></div>
+          <div class="box"><b>Find</b><p>What to look for. It's plain text, with <rx-find>[[placeholders]]</rx-find> for the parts that change.</p></div>
+          <div class="box"><b>Replace</b><p>What each match becomes. It can use any placeholder from Find.</p></div>
+          <div class="box"><b>Output</b><p>The Input after every match has been replaced.</p></div>
+        </div>
+        <p>
+          Anything inside double square brackets is a <em>pattern</em>. Anything outside is matched exactly as written,
+          so you don't need to escape characters such as <code>.</code>, <code>(</code> or <code>?</code>.
+        </p>
+        <p>
+          The examples below are coloured the way the app colours them. Patterns are shaded grey.
+          In Input and Output, each match is shaded and each placeholder's text has its own colour,
+          so you can see where everything went.
+        </p>
+      </section>
+
+      <section id="first-pattern">
+        <h2>Your first pattern</h2>
+        <p>
+          Say you have a list of names written <em>surname, first name</em>, and you want <em>first name surname</em>.
+          Give each part a name by putting it in a placeholder, then use those names in Replace in the order you want.
+        </p>
+
+        <rx-example name="swap-names" title="Swap surname and first name"></rx-example>
+
+        <p>Here's what each part of the Find pattern does:</p>
+        <dl class="breakdown">
+          <dt><rx-find>[[last]]</rx-find></dt>
+          <dd>Captures some text and calls it <code>last</code>. A name can use letters, digits and underscores.</dd>
+          <dt><code>,&nbsp;</code></dt>
+          <dd>Plain text. It must appear exactly as written: a comma, then a space.</dd>
+          <dt><rx-find>[[first|g]]</rx-find></dt>
+          <dd>Captures the rest of the line and calls it <code>first</code>. The <code>g</code> after the bar is explained below.</dd>
+        </dl>
+        <p>Each line matches separately, so Replace runs three times, once for each name.</p>
+
+        <div class="callout warn">
+          <span class="ct">Why <code>|g</code>? Placeholders take as little as they can</span>
+          <p>
+            A plain placeholder such as <rx-find>[[first]]</rx-find> captures as <em>few</em> characters as possible.
+            In the middle of a pattern that's what you want: <rx-find>[[last]]</rx-find> grows only until it reaches <code>, </code>.
+            At the very end of a pattern, though, nothing tells it to keep going, so it takes just one character.
+            With <rx-find>[[last]], [[first]]</rx-find>, you would get this:
+          </p>
+          <rx-output name="swap-names-lazy"></rx-output>
+          <p>
+            Adding <code>|g</code> (<b>g</b>reedy) makes a placeholder take as <em>much</em> as it can.
+            A placeholder never goes past the end of its line, so here <rx-find>[[first|g]]</rx-find> takes the rest of the line.
+          </p>
+        </div>
+
+        <div class="callout tip">
+          <span class="ct">Tip</span>
+          <p>A placeholder can appear in Replace any number of times, in any order. You can also leave one out, which drops the text it captured.</p>
+        </div>
+      </section>
+
+      <section id="blocks-of-lines">
+        <h2>Blocks of lines</h2>
+        <p>
+          A plain placeholder never goes past the end of its line. To match several lines in a row, use the
+          <code>ml</code> (<b>m</b>ulti-<b>l</b>ine) modifier. In Find, a multi-line placeholder must be alone on its line,
+          though it can have spaces before it. It matches one or more lines in a row.
+        </p>
+        <p>
+          You can also give it a <em>line pattern</em> after a second bar. Every line in the block must then match that pattern,
+          and the placeholders inside it are captured again on each line.
+        </p>
+
+        <rx-example name="html-list-to-markdown" title="Turn an HTML list into a Markdown list"></rx-example>
+
+        <dl class="breakdown">
+          <dt><code>&lt;ul&gt;</code> … <code>&lt;/ul&gt;</code></dt>
+          <dd>Plain text. The block has to sit between these two lines.</dd>
+          <dt><rx-find>[[items|ml|&lt;li&gt;[[item]]&lt;/li&gt;]]</rx-find></dt>
+          <dd>Captures a block of lines and calls it <code>items</code>. The two spaces in front of it are the indentation each line must have.</dd>
+          <dt><rx-find>&lt;li&gt;[[item]]&lt;/li&gt;</rx-find></dt>
+          <dd>The line pattern. Every line in the block must look like this, and <code>item</code> captures the text from each one. If one line doesn't fit, say <code>&lt;b&gt;Bread&lt;/b&gt;</code>, the block doesn't match at all.</dd>
+        </dl>
+        <p>
+          In Replace, <rx-replace>[[items|ml|- [[item]]]]</rx-replace> means: output one line for each line in <code>items</code>,
+          built from the line pattern <rx-replace>- [[item]]</rx-replace>. The whole match, <code>&lt;ul&gt;</code> and <code>&lt;/ul&gt;</code> included,
+          is replaced by those three lines.
+        </p>
+
+        <div class="callout tip">
+          <span class="ct">Tip</span>
+          <p>
+            Without a line pattern, a multi-line placeholder keeps each line as it is.
+            For example, <rx-replace>[[items|ml]]</rx-replace> in Replace puts the captured lines back unchanged.
+          </p>
+        </div>
+      </section>
+
+      <div class="next-page">
+        <span>Next</span>
+        <a href="find.html">Find patterns: every way to describe the text you're looking for →</a>
+      </div>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

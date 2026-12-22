@@ -1,0 +1,4 @@
+Keep this.
+<!-- old note
+     spanning lines -->
+And this.<!-- short -->

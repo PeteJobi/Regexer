@@ -1,0 +1,3 @@
+color: red
+colour: blue
+colr: green

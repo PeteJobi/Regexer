@@ -1,0 +1,9 @@
+server {
+  port 80
+  name example.com
+}
+server {
+  name test.dev
+  root /var/www
+  port 8080
+}

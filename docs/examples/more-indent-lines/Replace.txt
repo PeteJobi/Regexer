@@ -1,0 +1,2 @@
+full name: [[first]] [[last]]
+sort as: [[last]], [[first]]

@@ -1,0 +1,4 @@
+<tr><td>Ada</td></tr>
+<tr class="alt"><td>Alan</td></tr>
+<tr><td>Grace</td></tr>
+<tr class="alt"><td>Linus</td></tr>

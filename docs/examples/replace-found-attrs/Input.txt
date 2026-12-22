@@ -1,0 +1,2 @@
+<img src="a.png" alt="A cat">
+<img src="c.png">

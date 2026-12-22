@@ -1,0 +1,2 @@
+docs/files/report.txt
+images/logo.png

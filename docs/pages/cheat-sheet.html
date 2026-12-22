@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheat sheet · Regexer Documentation</title>
+<meta name="description" content="Every Regexer Find and Replace pattern on one page, with a link to the full explanation of each.">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/highlight.css">
+</head>
+<body>
+<div class="layout">
+
+<rx-include src="_nav.html"></rx-include>
+
+  <main>
+    <div class="content">
+
+      <div class="draft-banner">Draft: the documentation is still being written.</div>
+
+      <h1>Cheat sheet</h1>
+      <p class="lede">
+        Every pattern on one page. Italic words are placeholders for your own text, and each heading links to the full explanation.
+      </p>
+
+      <!-- ===================================================================== -->
+      <section id="find">
+        <h2>Find</h2>
+
+        <h3><a href="find.html#captures">Captures</a></h3>
+        <div class="table-wrap">
+          <table class="ref stack">
+            <tr><th>Pattern</th><th>Matches</th></tr>
+            <tr><td><rx-find>[[name]]</rx-find></td><td>As little as possible, at least one character, within one line</td></tr>
+            <tr><td><rx-find>[[name|g]]</rx-find></td><td>As much as possible, at least one character</td></tr>
+            <tr><td><rx-find>[[name|o]]</rx-find></td><td>As little as possible, may be empty</td></tr>
+            <tr><td><rx-find>[[name|og]]</rx-find></td><td>As much as possible, may be empty</td></tr>
+            <tr><td><rx-find>[[name|&lt;4&gt;]]</rx-find></td><td>Exactly 4 characters. Also <code>&lt;4-6&gt;</code>, <code>&lt;4-&gt;</code> and <code>&lt;0-2&gt;</code></td></tr>
+          </table>
+        </div>
+
+        <h3><a href="find.html#restrictions">Restrictions</a></h3>
+        <div class="table-wrap">
+          <table class="ref stack">
+            <tr><th>Pattern</th><th>Captures only</th></tr>
+            <tr><td><rx-find>[[name|w]]</rx-find></td><td>Letters, digits and underscores</td></tr>
+            <tr><td><rx-find>[[name|d]]</rx-find></td><td>Digits</td></tr>
+            <tr><td><rx-find>[[name|s]]</rx-find></td><td>Spaces and tabs</td></tr>
+            <tr><td><rx-find>[[name|l]]</rx-find></td><td>Anything, including line breaks</td></tr>
+            <tr><td><rx-find>[[name|wg]]</rx-find></td><td>Combined with other options: here, one whole word</td></tr>
+          </table>
+        </div>
+
+        <h3>Other patterns</h3>
+        <div class="table-wrap">
+          <table class="ref stack">
+            <tr><th>Pattern</th><th>Matches</th></tr>
+            <tr><td><rx-find>[[name]] … [[name]]</rx-find></td><td><a href="find.html#reusing">The same text again</a></td></tr>
+            <tr><td><rx-find>[[name{«regex=x»}]]</rx-find></td><td><a href="find.html#custom-regex">A .NET regex</a>. Without a name: <rx-find>[[{«regex=x»}]]</rx-find></td></tr>
+            <tr><td><rx-find>[[name(«first=a»||«second=b»)]]</rx-find></td><td><a href="find.html#groups">One of several alternatives</a>, the first that fits. With one alternative, a group of patterns under one name</td></tr>
+            <tr><td><rx-find>[[name|o|«text=text»]]</rx-find></td><td><a href="find.html#optional-sections"><code>text</code> if it's there</a>. The text can contain patterns</td></tr>
+            <tr><td><rx-find>[[name|m|{«separator=,»}]]</rx-find></td><td><a href="find.html#repeated-items">A list of items</a> with a regex separator</td></tr>
+            <tr><td><rx-find>[[name|m|{«separator=,»}|«quantifier=g»|«item pattern=[[item]]»]]</rx-find></td><td>A list with a number of items and a pattern for each</td></tr>
+            <tr><td><rx-find>[[name|ml|«quantifier=g»|«line pattern=[[line]]»]]</rx-find></td><td><a href="find.html#blocks-of-lines">A block of whole lines</a>. Must be alone on its line</td></tr>
+            <tr><td><rx-find>[[name|u|«text=text»]]</rx-find></td><td><a href="find.html#any-order">Optional items in any order</a>, next to each other or on separate lines</td></tr>
+            <tr><td><rx-find>[[^]]</rx-find>, <rx-find>[[$]]</rx-find></td><td><a href="find.html#start-end">The start and end of a line</a>, at the start and end of the pattern</td></tr>
+          </table>
+        </div>
+        <p>The name is optional for <code>o</code>, <code>m</code>, <code>ml</code>, <code>u</code>, regex and groups.</p>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="replace">
+        <h2>Replace</h2>
+        <div class="table-wrap">
+          <table class="ref stack">
+            <tr><th>Pattern</th><th>Writes</th></tr>
+            <tr><td><rx-replace>[[name]]</rx-replace></td><td><a href="replace.html#using-captures">The captured text</a></td></tr>
+            <tr><td><rx-replace>[[name|c|«option=u»]]</rx-replace></td><td><a href="replace.html#case">It in another case</a>: <code>u</code>, <code>l</code>, <code>s</code>, <code>fu</code> or <code>fl</code></td></tr>
+            <tr><td><rx-replace>[[name|d|«count=3»|«separator=, »]]</rx-replace></td><td><a href="replace.html#repeat">It several times</a>. The count can be a sum</td></tr>
+            <tr><td><rx-replace>[[name|e|«sum=m»]]</rx-replace></td><td><a href="replace.html#arithmetic">The result of a sum</a>, using the <a href="replace.html#variables">variables</a> below</td></tr>
+            <tr><td><rx-replace>[[#]]</rx-replace></td><td><a href="replace.html#match-numbers">The number of the match</a>. With a sum: <rx-replace>[[#|e|«sum=i»]]</rx-replace></td></tr>
+            <tr><td><rx-replace in="[[x|m||…]]">[[##]]</rx-replace></td><td>Inside a list or block: the number of the item</td></tr>
+            <tr><td><rx-replace>[[#|a|«which=x»|«text=text»]]</rx-replace></td><td><a href="replace.html#chosen-matches"><code>text</code> in chosen matches</a>: <code>x</code>, <code>y</code>, <code>z</code>, <code>2,4</code> or <code>s:2,+:3,e:10</code></td></tr>
+            <tr><td><rx-replace>[[name|o|«text=text»]]</rx-replace></td><td><a href="replace.html#if-found"><code>text</code> if <code>name</code> captured something</a>. <code>oi</code>: if it didn't</td></tr>
+            <tr><td><rx-replace>[[name|u|«text=text»]]</rx-replace></td><td><code>text</code> if an any-order item was found. <code>ui</code>: if it wasn't</td></tr>
+            <tr><td><rx-replace>[[name|m|«separator=, »|«item pattern=[[item]]»]]</rx-replace></td><td><a href="replace.html#lists">Every item of a list</a>, joined by plain text</td></tr>
+            <tr><td><rx-replace>[[name|ml|«line pattern=[[line]]»]]</rx-replace></td><td>Every item on its own line</td></tr>
+            <tr><td><rx-replace>[[name|m|«separator=, »|«order=&gt;»]]</rx-replace></td><td><a href="replace.html#sorting">The items sorted</a>: <code>&gt;</code>, <code>&lt;</code>, <code>&lt;&gt;</code>, <code>&gt;:label</code>, or several separated by commas</td></tr>
+          </table>
+        </div>
+
+        <h3><a href="replace.html#variables">Variables in sums</a></h3>
+        <div class="table-wrap">
+          <table class="ref stack">
+            <tr><th>Letter</th><th>Stands for</th></tr>
+            <tr><td><code>m</code></td><td>The captured number</td></tr>
+            <tr><td><code>i</code>, <code>c</code></td><td>The number of this match, and the number of matches</td></tr>
+            <tr><td><code>j</code>, <code>d</code></td><td>Inside a list or block: the number of this item, and the number of items</td></tr>
+          </table>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="escaping">
+        <h2><a href="more.html#escaping">Escaping</a></h2>
+        <p>A backslash makes the one character after it plain text, where that character would otherwise mean something.</p>
+        <div class="table-wrap">
+          <table class="ref stack">
+            <tr><th>Write</th><th>To get</th></tr>
+            <tr><td><code>\[[</code></td><td>A literal <code>[[</code></td></tr>
+            <tr><td><code>\]]</code></td><td>A literal <code>]]</code> in the text of a Replace pattern. Right before the closing <code>]]</code>, write <code>\]\]</code></td></tr>
+            <tr><td><code>\}</code></td><td>A literal <code>}</code> between curly braces</td></tr>
+            <tr><td><code>\\[[</code></td><td>A backslash, then a pattern</td></tr>
+          </table>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="good-to-know">
+        <h2>Good to know</h2>
+        <ul>
+          <li>Outside patterns, text matches as written. You don't escape <code>.</code>, <code>(</code> or <code>?</code>.</li>
+          <li>A capture at the end of a pattern takes one character. Use <code>g</code>, or end with <rx-find>[[$]]</rx-find>.</li>
+          <li>Any run of spaces and tabs in Find matches any run of them, unless <a href="more.html#exact-whitespace">Exact whitespace</a> is on.</li>
+          <li>Later lines of a Find pattern, and new lines in Replace, are <a href="more.html#indentation">indented like the match</a>.</li>
+          <li>Find is case-sensitive, unless <a href="more.html#ignore-casing">Ignore Casing</a> is on.</li>
+        </ul>
+      </section>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

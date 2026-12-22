@@ -1,0 +1,1 @@
+add([[args|m|{, }|g|[[type]] [[name|w]]]])

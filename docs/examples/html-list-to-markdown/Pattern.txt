@@ -1,0 +1,3 @@
+<ul>
+  [[items|ml|<li>[[item]]</li>]]
+</ul>

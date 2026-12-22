@@ -1,0 +1,1 @@
+add(int a, string b, bool c)

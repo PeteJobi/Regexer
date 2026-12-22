@@ -1,0 +1,4 @@
+width: 10
+height: 20
+depth: 5
+size=3

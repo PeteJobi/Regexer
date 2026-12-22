@@ -1,0 +1,6 @@
+function check() {
+    if (ready)
+        start();
+    if (done)
+        stop();
+}

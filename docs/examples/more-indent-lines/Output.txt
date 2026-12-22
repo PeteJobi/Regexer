@@ -1,0 +1,7 @@
+people:
+  ada:
+    full name: Ada Lovelace
+    sort as: Lovelace, Ada
+  alan:
+    full name: Alan Turing
+    sort as: Turing, Alan

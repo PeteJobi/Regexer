@@ -1,0 +1,2 @@
+# The engine works with CRLF line endings; keep the example files that way on every platform.
+examples/**/*.txt text eol=crlf

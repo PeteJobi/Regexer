@@ -1,0 +1,235 @@
+/* Layout and typography for the Regexer docs. Pattern and match colours live in highlight.css (generated). */
+:root {
+  --bg: #fbfbfa;
+  --surface: #ffffff;
+  --surface-2: #f3f3f1;
+  --text: #1d1d1f;
+  --muted: #5f6368;
+  --border: #e3e3e0;
+  --accent: #6a3fd6;
+  --accent-soft: #efe9fd;
+  --code-bg: #f6f6f4;
+  --warn-bg: #fff7e6;
+  --warn-border: #f0b429;
+  --tip-bg: #eef6ff;
+  --tip-border: #4a90e2;
+  --radius: 10px;
+  /* Consolas first: it's what the app's text boxes use. */
+  --mono: Consolas, "Cascadia Mono", "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
+  --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161618;
+    --surface: #1e1e21;
+    --surface-2: #26262a;
+    --text: #ececee;
+    --muted: #a0a0a8;
+    --border: #333338;
+    --accent: #a98bff;
+    --accent-soft: #2c2540;
+    --code-bg: #232327;
+    --warn-bg: #2e2614;
+    --warn-border: #c9921f;
+    --tip-bg: #172636;
+    --tip-border: #4a90e2;
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 16px; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.65 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ---------- Navigation (mobile first: a collapsible menu at the top) ---------- */
+.sidebar {
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  padding: 14px 20px;
+  font-size: 15px;
+}
+.brand {
+  display: flex; align-items: center; gap: 10px;
+  font-weight: 700; font-size: 18px; color: var(--text);
+}
+.brand-mark {
+  font-family: var(--mono); font-size: 13px; font-weight: 700;
+  color: #8a2be2; background: var(--accent-soft);
+  border-radius: 7px; padding: 4px 6px;
+}
+@media (prefers-color-scheme: dark) { .brand-mark { color: #c08fff; } }
+.nav-toggle { margin-top: 10px; }
+.nav-toggle > summary {
+  cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 12px; border: 1px solid var(--border); border-radius: 8px;
+  font-weight: 600; font-size: 14px; color: var(--text); background: var(--surface);
+}
+.nav-toggle > summary::-webkit-details-marker { display: none; }
+.nav-toggle > summary::before { content: "☰"; }
+.nav-toggle[open] > summary::before { content: "✕"; }
+.sidebar h4 {
+  margin: 18px 0 4px; font-size: 11.5px; text-transform: uppercase;
+  letter-spacing: .08em; color: var(--muted); font-weight: 600;
+}
+.sidebar ul { list-style: none; margin: 0; padding: 0; }
+.sidebar li > a, .sidebar li > span {
+  display: block; padding: 6px 10px; border-radius: 6px; color: var(--text);
+}
+.sidebar li a:hover { background: var(--surface-2); text-decoration: none; }
+.sidebar li a.current { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidebar h4 a { color: inherit; }
+.sidebar h4 a.current-page { color: var(--accent); }
+a.brand { text-decoration: none; }
+.sidebar li span.planned { color: var(--muted); opacity: .6; cursor: default; }
+.sidebar code { font-family: var(--mono); font-size: 12.5px; }
+
+/* ---------- Main ---------- */
+main { padding: 28px 18px 96px; min-width: 0; }
+.content { max-width: 860px; margin: 0 auto; }
+h1 { font-size: 30px; line-height: 1.15; margin: 0 0 14px; letter-spacing: -0.02em; }
+h2 {
+  font-size: 24px; margin: 56px 0 12px; letter-spacing: -0.01em;
+  border-top: 1px solid var(--border); padding-top: 32px;
+}
+h3 { font-size: 19px; margin: 28px 0 8px; }
+p { margin: 0 0 14px; }
+.lede { font-size: 18px; color: var(--muted); margin-bottom: 24px; }
+
+code {
+  font-family: var(--mono); font-size: 0.92em;
+  background: var(--code-bg); border: 1px solid var(--border);
+  border-radius: 5px; padding: 1px 5px;
+  overflow-wrap: anywhere;
+}
+/* A placeholder in a pattern template, standing for whatever you write there. */
+code.rx .rx-ph { font-style: italic; font-weight: 400; }
+/* Highlighted inline patterns sit on the text box colour, as in the app. */
+code.rx { background: var(--surface); }
+
+.draft-banner {
+  background: var(--accent-soft); border: 1px dashed var(--accent);
+  border-radius: var(--radius); padding: 10px 14px; font-size: 14px; margin-bottom: 28px;
+}
+
+/* ---------- The four boxes ---------- */
+.boxes { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 16px 0 22px; }
+.box {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 12px 16px;
+}
+.box b { display: block; margin-bottom: 2px; }
+.box p { margin: 0; color: var(--muted); font-size: 14.5px; }
+
+/* ---------- Example card ---------- */
+.example {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; margin: 22px 0 26px; overflow: hidden;
+}
+.example-head {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
+  padding: 11px 16px; border-bottom: 1px solid var(--border); background: var(--surface-2);
+}
+.example-head .tag {
+  font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--accent);
+}
+.example-head .title { font-weight: 600; }
+.example-head .option {
+  margin-left: auto; align-self: center; font-size: 12px; font-weight: 600; white-space: nowrap;
+  color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 2px 9px;
+}
+.panes { display: grid; grid-template-columns: 1fr; }
+.pane { min-width: 0; border-bottom: 1px solid var(--border); }
+.pane:last-child { border-bottom: none; }
+.pane-label {
+  font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em;
+  color: var(--muted); padding: 10px 16px 0;
+}
+.pane pre, pre.rx-block {
+  margin: 0; padding: 6px 16px 14px; overflow-x: auto;
+  font: 15px/1.5 var(--mono); white-space: pre; tab-size: 4;
+}
+pre.rx-block {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  padding: 10px 14px; margin: 8px 0 12px;
+}
+
+/* ---------- Callouts ---------- */
+.callout {
+  border-left: 4px solid; border-radius: 0 var(--radius) var(--radius) 0;
+  padding: 12px 16px; margin: 18px 0 22px; font-size: 15px;
+}
+.callout p:last-child { margin-bottom: 0; }
+.callout .ct { font-weight: 700; display: block; margin-bottom: 4px; }
+.callout.warn { background: var(--warn-bg); border-color: var(--warn-border); }
+.callout.tip { background: var(--tip-bg); border-color: var(--tip-border); }
+
+/* ---------- "What each part does" ---------- */
+dl.breakdown { margin: 8px 0 20px; }
+dl.breakdown dt { margin-top: 12px; }
+dl.breakdown dt code { font-size: 14px; }
+dl.breakdown dd { margin: 4px 0 0; }
+
+.next-page {
+  margin-top: 56px; padding: 16px 20px; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface);
+}
+.next-page .planned-next { color: var(--muted); }
+.next-page > span:first-child {
+  display: block; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+}
+.next-page a { font-weight: 600; }
+
+/* A table of modifiers. */
+.table-wrap { overflow-x: auto; margin: 12px 0 22px; }
+table.ref { border-collapse: collapse; width: 100%; font-size: 15px; }
+table.ref th, table.ref td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+table.ref th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+table.ref td:first-child { white-space: nowrap; }
+/* On narrow screens a "stack" table shows each row as the pattern with its description below it. */
+@media (max-width: 639px) {
+  table.ref.stack, table.ref.stack tbody, table.ref.stack tr, table.ref.stack td { display: block; }
+  table.ref.stack tr:has(th) { display: none; }
+  table.ref.stack tr { padding: 9px 0; border-bottom: 1px solid var(--border); }
+  table.ref.stack td { padding: 2px 2px; border: none; }
+  table.ref.stack td:first-child { white-space: normal; overflow-wrap: anywhere; padding-bottom: 5px; }
+}
+
+.coming {
+  border: 1px dashed var(--border); border-radius: var(--radius); padding: 18px 20px;
+  color: var(--muted); margin-top: 56px; font-size: 15px;
+}
+
+/* ---------- Wider screens ---------- */
+@media (min-width: 640px) {
+  main { padding: 40px 32px 110px; }
+  h1 { font-size: 36px; }
+  .boxes { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .panes { grid-template-columns: 1fr 1fr; }
+  .pane:nth-child(odd) { border-right: 1px solid var(--border); }
+  .pane:nth-last-child(2) { border-bottom: none; }
+  dl.breakdown { display: grid; grid-template-columns: max-content 1fr; gap: 10px 18px; }
+  dl.breakdown dt, dl.breakdown dd { margin: 0; }
+}
+@media (min-width: 960px) {
+  .layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+  .sidebar {
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    border-bottom: none; border-right: 1px solid var(--border);
+    padding: 28px 18px 40px 24px; font-size: 14.5px;
+  }
+  .sidebar li > a, .sidebar li > span { padding: 4px 10px; }
+  /* The menu is always open on wide screens (the page script opens it), so its button isn't needed. */
+  .nav-toggle > summary { display: none; }
+  .nav-toggle { margin-top: 18px; }
+  main { padding: 48px 56px 120px; }
+  .content { margin: 0; }
+  h1 { font-size: 38px; }
+}

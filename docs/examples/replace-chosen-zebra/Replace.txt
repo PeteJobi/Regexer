@@ -1,0 +1,1 @@
+<tr[[#|a|s:2,+:2| class="alt"]]><td>[[name]]</td></tr>

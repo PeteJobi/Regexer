@@ -1,0 +1,5 @@
+server {
+  [[p|u|port [[port|d]]]]
+  [[n|u|name [[name|g]]]]
+  [[r|u|root [[root|g]]]]
+}

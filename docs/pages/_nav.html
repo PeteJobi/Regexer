@@ -1,0 +1,76 @@
+  <nav class="sidebar" aria-label="Documentation">
+    <a class="brand" href="index.html"><span class="brand-mark">[[ ]]</span> Regexer</a>
+    <details class="nav-toggle">
+      <summary>Contents</summary>
+      <div class="nav-items">
+        <h4><a href="getting-started.html">Getting started</a></h4>
+        <ul>
+          <li><a href="getting-started.html#intro">What is Regexer?</a></li>
+          <li><a href="getting-started.html#four-boxes">The four boxes</a></li>
+          <li><a href="getting-started.html#first-pattern">Your first pattern</a></li>
+          <li><a href="getting-started.html#blocks-of-lines">Blocks of lines</a></li>
+        </ul>
+
+        <h4><a href="find.html">Find patterns</a></h4>
+        <ul>
+          <li><a href="find.html#captures">Captures <code>[[name]]</code></a></li>
+          <li><a href="find.html#greedy-optional">Greedy &amp; optional <code>g</code> <code>o</code></a></li>
+          <li><a href="find.html#restrictions">Restrictions <code>w</code> <code>d</code> <code>s</code> <code>l</code></a></li>
+          <li><a href="find.html#exact-lengths">Exact lengths <code>&lt;n-m&gt;</code></a></li>
+          <li><a href="find.html#reusing">Reusing a capture</a></li>
+          <li><a href="find.html#custom-regex">Custom regex <code>{ }</code></a></li>
+          <li><a href="find.html#groups">Groups &amp; alternatives <code>( || )</code></a></li>
+          <li><a href="find.html#optional-sections">Optional sections <code>o|</code></a></li>
+          <li><a href="find.html#repeated-items">Repeated items <code>m</code></a></li>
+          <li><a href="find.html#blocks-of-lines">Blocks of lines <code>ml</code></a></li>
+          <li><a href="find.html#any-order">Any order <code>u</code></a></li>
+          <li><a href="find.html#start-end">Start &amp; end <code>[[^]]</code> <code>[[$]]</code></a></li>
+        </ul>
+
+        <h4><a href="replace.html">Replace patterns</a></h4>
+        <ul>
+          <li><a href="replace.html#using-captures">Using captures</a></li>
+          <li><a href="replace.html#case">Changing case <code>c</code></a></li>
+          <li><a href="replace.html#repeat">Repeating text <code>d</code></a></li>
+          <li><a href="replace.html#arithmetic">Arithmetic <code>e</code></a></li>
+          <li><a href="replace.html#match-numbers">Match numbers <code>#</code> <code>##</code></a></li>
+          <li><a href="replace.html#chosen-matches">Text for chosen matches <code>a</code></a></li>
+          <li><a href="replace.html#if-found">Text if found <code>o</code> <code>oi</code></a></li>
+          <li><a href="replace.html#lists">Lists and blocks <code>m</code> <code>ml</code></a></li>
+          <li><a href="replace.html#sorting">Sorting &amp; reversing</a></li>
+        </ul>
+
+        <h4><a href="more.html">More</a></h4>
+        <ul>
+          <li><a href="more.html#whitespace">Spaces &amp; tabs</a></li>
+          <li><a href="more.html#indentation">Indentation</a></li>
+          <li><a href="more.html#escaping">Escaping <code>\[[</code></a></li>
+          <li><a href="more.html#options">Options</a></li>
+          <li><a href="cheat-sheet.html">Cheat sheet</a></li>
+        </ul>
+      </div>
+    </details>
+  </nav>
+  <script>
+    (() => {
+      // On wide screens the menu is always open; on small screens it starts closed and closes after a link is followed.
+      const wide = matchMedia('(min-width: 960px)');
+      const nav = document.querySelector('.nav-toggle');
+      const syncNav = () => { nav.open = wide.matches; };
+      syncNav();
+      wide.addEventListener('change', syncNav);
+      nav.querySelectorAll('a').forEach(a => a.addEventListener('click', () => { if (!wide.matches) nav.open = false; }));
+
+      // Mark this page's heading in the menu, and the section being read.
+      // Compare paths without ".html" and "index", so it works however the site is served (e.g. /find or /find.html).
+      const pageKey = path => path.replace(/\.html$/, '').replace(/(^|\/)index$/, '$1');
+      const here = pageKey(location.pathname);
+      const links = [...nav.querySelectorAll('a')];
+      links.filter(a => !a.hash && pageKey(a.pathname) === here).forEach(a => a.classList.add('current-page'));
+      const markSection = () => {
+        links.forEach(a => a.classList.toggle('current', !!a.hash && pageKey(a.pathname) === here && a.hash === location.hash));
+      };
+      markSection();
+      addEventListener('hashchange', markSection);
+    })();
+  </script>

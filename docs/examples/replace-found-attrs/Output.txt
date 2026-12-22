@@ -1,0 +1,2 @@
+a.png: has alt text
+c.png: no alt text
