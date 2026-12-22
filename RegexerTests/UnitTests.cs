@@ -69,5 +69,33 @@ namespace RegexerTests
                 yield return [Path.GetFileName(testFolder), input, find, replace, output, matches];
             }
         }
+
+        private const string DOCS_EXAMPLES_FOLDER = "DocsExamples"; //docs/examples, copied in by the project file
+
+        [Theory]
+        [MemberData(nameof(DocsExamples))]
+        public void TestDocsExample(string example, string input, string find, string replace, string output, string[] options)
+        {
+            //A fresh instance, so an example's options don't carry over to other tests
+            var regexer = new RegexerV2.Regexer();
+            regexer.SetExactWhiteSpace(options.Contains("Exact whitespace"));
+            regexer.SetIgnoreCasing(options.Contains("Ignore Casing"));
+            var result = regexer.AutoRegex(input, find, replace);
+            Assert.Equal(output, result.Output);
+        }
+
+        static IEnumerable<object[]> DocsExamples() =>
+            Directory.EnumerateDirectories(DOCS_EXAMPLES_FOLDER).Select(folder => new object[]
+            {
+                Path.GetFileName(folder),
+                File.ReadAllText($"{folder}/Input.txt"),
+                File.ReadAllText($"{folder}/Pattern.txt"),
+                File.ReadAllText($"{folder}/Replace.txt"),
+                File.ReadAllText($"{folder}/Output.txt"),
+                //Options.txt (optional): one app option per line, as the docs generator reads it
+                File.Exists($"{folder}/Options.txt")
+                    ? File.ReadAllLines($"{folder}/Options.txt").Select(l => l.Trim()).Where(l => l.Length > 0).ToArray()
+                    : Array.Empty<string>()
+            });
     }
 }

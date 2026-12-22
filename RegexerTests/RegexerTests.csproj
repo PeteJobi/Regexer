@@ -15,6 +15,10 @@
     <Content Include="TestDataV2\**">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <!-- The documentation's examples, so a change to the engine can't silently make the docs wrong. -->
+    <Content Include="..\docs\examples\**" Link="DocsExamples\%(RecursiveDir)%(Filename)%(Extension)">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 
   <ItemGroup>
