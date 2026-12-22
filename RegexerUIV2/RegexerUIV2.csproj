@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\RegexerV2\RegexerV2.csproj" />
+    <ProjectReference Include="..\RegexerShared\RegexerShared.csproj" />
   </ItemGroup>
 
   <ItemGroup>
