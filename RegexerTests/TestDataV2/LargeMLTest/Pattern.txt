@@ -6,7 +6,7 @@
     [[mePost|u|method: "POST",]]
     [[meDel|u|method: "DELETE",]]
     [[proc|u|processData: true,]]
-    success: [[{\(?}]][[result|o|[[var|w]][[o|: [[type]]]]]][[{\)?}]] => {
+    success: [[((\)||[[result([[var|w]]||([[var2|w]]: [[type]]\))]])]] => {
         [[act|ml]]
     },
     error: (xhr, status, error) => {

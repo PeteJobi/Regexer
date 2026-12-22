@@ -9,6 +9,6 @@
     }
     }).then((response[[type|o|: [[type]]]]) => {
     if(!response.ok) return
-    [[result|o|const [[var]] = response.result]]
+    [[result|o|const [[var]][[var2]] = response.result]]
     [[act|ml]]
 })
