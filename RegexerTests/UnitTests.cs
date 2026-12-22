@@ -55,7 +55,7 @@ namespace RegexerTests
             foreach (var testFolder in testFolders)
             {
                 var input = File.ReadAllText($"{testFolder}/Input.txt");
-                var find = File.ReadAllText($"{testFolder}/Pattern.txt");
+                var find = File.ReadAllText($"{testFolder}/Find.txt");
                 var replace = File.ReadAllText($"{testFolder}/Replace.txt");
                 var output = File.ReadAllText($"{testFolder}/Output.txt");
                 object? matches = null;
@@ -89,7 +89,7 @@ namespace RegexerTests
             {
                 Path.GetFileName(folder),
                 File.ReadAllText($"{folder}/Input.txt"),
-                File.ReadAllText($"{folder}/Pattern.txt"),
+                File.ReadAllText($"{folder}/Find.txt"),
                 File.ReadAllText($"{folder}/Replace.txt"),
                 File.ReadAllText($"{folder}/Output.txt"),
                 //Options.txt (optional): one app option per line, as the docs generator reads it

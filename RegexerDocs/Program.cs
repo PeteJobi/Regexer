@@ -7,7 +7,7 @@ using RegexerV2;
 
 // Builds the documentation site.
 //
-//   docs/examples/<name>/   Input.txt, Pattern.txt, Replace.txt, Output.txt (same format as RegexerTests/TestDataV2)
+//   docs/examples/<name>/   Input.txt, Find.txt, Replace.txt, Output.txt (same format as RegexerTests/TestDataV2)
 //                           Options.txt (optional): one app option per line, "Exact whitespace" or "Ignore Casing"
 //   docs/pages/             hand-written pages and assets, with these tags:
 //                             <rx-include src="_file.html"></rx-include>          the contents of another file
@@ -144,7 +144,7 @@ namespace RegexerDocs
         public static Example Load(string dir)
         {
             var input = Read(Path.Combine(dir, "Input.txt"));
-            var find = Read(Path.Combine(dir, "Pattern.txt"));
+            var find = Read(Path.Combine(dir, "Find.txt"));
             var replace = Read(Path.Combine(dir, "Replace.txt"));
             var outputPath = Path.Combine(dir, "Output.txt");
             var optionsPath = Path.Combine(dir, "Options.txt");
