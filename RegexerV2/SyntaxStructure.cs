@@ -41,6 +41,24 @@ namespace RegexerV2
             Contents = [SingleLineFreeText, ZeroOrOneAnyPatternsReplace]
         });
 
+        private static readonly Reference SingleLineStructuresWithoutMultiLine = new(SingleLineStructures,
+        [ //Remove MultiLine and StartOrEndOfPattern
+            new Modification([.. SingleLineStructureToAnyPatternPath, "2"], new ArrayItemValue([], ArrayItemAction.Remove)),
+            new Modification([.. SingleLineStructureToAnyPatternPath, "3"], new ArrayItemValue([], ArrayItemAction.Remove)),
+        ]);
+        private static readonly Reference SingleLineStructuresReplaceWithoutMultiLine = new(SingleLineStructuresReplace, [
+            new Modification([..SingleLineStructureToAnyPatternPath, "3"], new ArrayItemValue([], ArrayItemAction.Remove)), //Remove MultiLineReplace
+            //new Modification(SingleLineStructureToAnyPatternPath, new Structure[] {
+            //    PatternReplace,
+            //    new Reference(MatchIndexReplace, [
+            //        new Modification([nameof(And.Contents), "1"], new Or { Contents = [new Symbol("##"), new Symbol("#")] }),
+            //        new Modification([nameof(And.Contents), "3", nameof(Vary.Content), nameof(And.Contents), "5"], new Reference(SingleLineStructuresReplace, [
+            //            new Modification(SingleLineStructureToAnyPatternPath, new Structure[] { PatternReplace }) //Replace SingleLineStructuresReplace in the MatchIndexReplace with a version that only allows PatternReplace
+            //        ])),
+            //    ])
+            //})
+        ]);
+
         private static readonly Or Quantifier = new()
         {
             Contents =
@@ -73,47 +91,6 @@ namespace RegexerV2
                         CloseAmountQuantifierSymbol,
                     ]
                 }
-            ]
-        };
-
-        private static readonly Reference SingleLineStructuresWithoutMultiLine = new(SingleLineStructures,
-        [ //Remove MultiLine and StartOrEndOfPattern
-            new Modification([.. SingleLineStructureToAnyPatternPath, "2"], new ArrayItemValue([], ArrayItemAction.Remove)),
-            new Modification([.. SingleLineStructureToAnyPatternPath, "3"], new ArrayItemValue([], ArrayItemAction.Remove)),
-        ]);
-        private static readonly Vary MatchMultipleSingleLineStructures = new(StructureQuantifier.ZERO_OR_ONE, new And
-        {
-            SuggestionName = TokenName.MatchMultipleMatch,
-            Contents = [
-                DemarcateSymbol,
-                SingleLineStructuresWithoutMultiLine
-            ]
-        });
-
-        private static readonly And MultiLine = new()
-        {
-            Name = TokenName.MultiLine,
-            Contents = [
-                new Whitespace{ Type = WhitespaceType.START_OF_LINE },
-                OpenerSymbol,
-                new Vary(StructureQuantifier.ZERO_OR_ONE, new And
-                {
-                    Contents = [
-                        LabelBeforeDemarcate,
-                        DemarcateAfterLabelSymbol
-                    ]
-                }),
-                new Modifier("ml"),
-                new Vary(StructureQuantifier.ZERO_OR_ONE, new And
-                {
-                    Contents = [
-                        DemarcateSymbol,
-                        Quantifier
-                    ]
-                }),
-                new Reference(MatchMultipleSingleLineStructures, [new Modification([nameof(Vary.Content), nameof(And.SuggestionName)], TokenName.MultiLineMatch)]),
-                CloserSymbol,
-                new Whitespace{ Type = WhitespaceType.END_OF_LINE }
             ]
         };
 
@@ -153,7 +130,7 @@ namespace RegexerV2
                             Contents = [
                                 new Modifier("ui"),
                                 DemarcateSymbol,
-                                SingleLineStructures
+                                SingleLineStructuresReplaceWithoutMultiLine
                             ]
                         },
                         new And
@@ -164,7 +141,7 @@ namespace RegexerV2
                                 {
                                     Contents = [
                                         DemarcateSymbol,
-                                        SingleLineStructures
+                                        SingleLineStructuresReplaceWithoutMultiLine
                                     ]
                                 })
                             ]
@@ -242,7 +219,7 @@ namespace RegexerV2
                                     ]
                                 },
                                 Demarcate2Symbol,
-                                SingleLineStructuresReplace
+                                SingleLineStructuresReplaceWithoutMultiLine
                             ]
                         }
                     ]
@@ -341,7 +318,14 @@ namespace RegexerV2
                                                 Quantifier
                                             ]
                                         }),
-                                        MatchMultipleSingleLineStructures
+                                        new Vary(StructureQuantifier.ZERO_OR_ONE, new And
+                                        {
+                                            SuggestionName = TokenName.MatchMultipleMatch,
+                                            Contents = [
+                                                DemarcateSymbol,
+                                                SingleLineStructuresWithoutMultiLine
+                                            ]
+                                        })
                                     ]
                                 }
                             ]
@@ -361,7 +345,7 @@ namespace RegexerV2
                                 new Vary(StructureQuantifier.ZERO_OR_ONE, new FreeText(FreeTextType.LABEL, StartGroupSymbol){ Name = TokenName.Label }),
                                 StartGroupSymbol,
                                 new Vary(StructureQuantifier.ONE_OR_MORE, new Reference(SingleLineStructuresWithoutMultiLine, [
-                                    //Add OrGroupDemarcateSymbol and EndOrGroupSymbol to SingleLineFreeText.CannotContain and replace SingleLineFreeText.ProceedIfInvalidAfterEncountered
+                                    //Add OrGroupDemarcateSymbol and EndGroupSymbol to SingleLineFreeText.CannotContain and replace SingleLineFreeText.ProceedIfInvalidAfterEncountered
                                     new Modification([.. SingleLineStructureToFreeTextPath, nameof(FreeText.CannotContain), "2"],
                                         new ArrayItemValue([OrGroupDemarcateSymbol, EndGroupSymbol], ArrayItemAction.Insert)),
                                     new Modification([.. SingleLineStructureToFreeTextPath, nameof(FreeText.ProceedIfInvalidAfterEncountered)],
@@ -460,6 +444,13 @@ namespace RegexerV2
             ]
         };
 
+        private static readonly Reference MatchMultipleSingleLineStructuresReplace = new (SingleLineStructuresReplaceWithoutMultiLine, [
+            //After SingleLineStructuresReplaceWithoutMultiLine is resolved, the index of MatchIndexReplace will be 3
+            new Modification([..SingleLineStructureToAnyPatternPath, "3"], new Reference(MatchIndexReplace, [
+                new Modification([nameof(And.Contents), "1"], new Or { Contents = [new Symbol("##"), new Symbol("#")] }),
+            ])),
+        ]);
+
         private static readonly Vary MatchMultipleReorder = new(StructureQuantifier.ZERO_OR_ONE, new And
         {
             Name = TokenName.MatchMultipleReorder,
@@ -493,26 +484,6 @@ namespace RegexerV2
             ]
         });
 
-        private static readonly Vary MatchMultipleSingleLineStructuresReplace = new(StructureQuantifier.ZERO_OR_ONE, new And
-        {
-            SuggestionName = TokenName.MatchMultipleReplace,
-            Contents =
-            [
-                Demarcate3Symbol,
-                new Reference(SingleLineStructuresReplace, [
-                    new Modification(SingleLineStructureToAnyPatternPath, new Structure[] { 
-                        PatternReplace,
-                        new Reference(MatchIndexReplace, [
-                            new Modification([nameof(And.Contents), "1"], new Or { Contents = [new Symbol("##"), new Symbol("#")] }),
-                            new Modification([nameof(And.Contents), "3", nameof(Vary.Content), nameof(And.Contents), "5"], new Reference(SingleLineStructuresReplace, [
-                                new Modification(SingleLineStructureToAnyPatternPath, new Structure[] { PatternReplace }) //Replace SingleLineStructuresReplace in the MatchIndexReplace with a version that only allows PatternReplace
-                            ])),
-                        ])
-                    })
-                ])
-            ]
-        });
-
         private static readonly And MatchMultipleReplace = new()
         {
             Name = TokenName.MatchMultiple,
@@ -525,8 +496,50 @@ namespace RegexerV2
                 DemarcateSymbol,
                 new FreeText(FreeTextType.PLAIN_TEXT, DemarcateSymbol, CloserSymbol) { Name = TokenName.PlainText, CanBeEmpty = true },
                 MatchMultipleReorder,
-                MatchMultipleSingleLineStructuresReplace,
+                new Vary(StructureQuantifier.ZERO_OR_ONE, new And
+                {
+                    SuggestionName = TokenName.MatchMultipleReplace,
+                    Contents =
+                    [
+                        Demarcate3Symbol,
+                        MatchMultipleSingleLineStructuresReplace
+                    ]
+                }),
                 CloserSymbol
+            ]
+        };
+
+        private static readonly And MultiLine = new()
+        {
+            Name = TokenName.MultiLine,
+            Contents = [
+                new Whitespace{ Type = WhitespaceType.START_OF_LINE },
+                OpenerSymbol,
+                new Vary(StructureQuantifier.ZERO_OR_ONE, new And
+                {
+                    Contents = [
+                        LabelBeforeDemarcate,
+                        DemarcateAfterLabelSymbol
+                    ]
+                }),
+                new Modifier("ml"),
+                new Vary(StructureQuantifier.ZERO_OR_ONE, new And
+                {
+                    Contents = [
+                        DemarcateSymbol,
+                        Quantifier
+                    ]
+                }),
+                new Vary(StructureQuantifier.ZERO_OR_ONE, new And
+                {
+                    SuggestionName = TokenName.MultiLineMatch,
+                    Contents = [
+                        DemarcateSymbol,
+                        SingleLineStructuresWithoutMultiLine
+                    ]
+                }),
+                CloserSymbol,
+                new Whitespace{ Type = WhitespaceType.END_OF_LINE }
             ]
         };
 
@@ -541,7 +554,15 @@ namespace RegexerV2
                 DemarcateAfterLabelSymbol,
                 new Modifier("ml"),
                 MatchMultipleReorder,
-                new Reference(MatchMultipleSingleLineStructuresReplace, [new Modification([nameof(Vary.Content), nameof(And.SuggestionName)], TokenName.MultiLineReplace)]),
+                new Vary(StructureQuantifier.ZERO_OR_ONE, new And
+                {
+                    SuggestionName = TokenName.MultiLineReplace,
+                    Contents =
+                    [
+                        Demarcate3Symbol,
+                        MatchMultipleSingleLineStructuresReplace
+                    ]
+                }),
                 CloserSymbol,
                 new FreeText(FreeTextType.SINGLE_LINE_PRE_PATTERN_TEXT, NewLineSymbol){ Name = TokenName.FreeText, CanBeEmpty = true },
                 new Whitespace{ Type = WhitespaceType.END_OF_LINE }
@@ -614,6 +635,7 @@ namespace RegexerV2
             //Resolve references.
             ZeroOrOneAnyPatterns.Content = AnyPattern;
             ZeroOrOneAnyPatternsReplace.Content = AnyPatternReplace;
+            FindStructure.Content = ScanTreeToResolveReferences(FindStructure.Content, []);
             ReplaceStructure.Content = ScanTreeToResolveReferences(ReplaceStructure.Content, []);
         }
 
