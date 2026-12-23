@@ -276,7 +276,7 @@ namespace RegexerV2
                 var c = pattern[i];
                 if(c == '\r' && i < pattern.Length - 1 && pattern[i + 1] == '\n')
                 {
-                    patternBuilder.AppendLine();
+                    patternBuilder.Append("\r\n");
                     if(hasNewLine || hasMl)
                     {
                         patternBuilder.Append(match.Groups[PrefixSpaceLabel].Value);
@@ -1169,7 +1169,7 @@ namespace RegexerV2
                 var whiteSpaceLength = 0;
                 if (s != order[0] || spaceStartIndexOffset > 0)
                 {
-                    patternBuilder.AppendLine().Append(matchCaptureData.Match.Groups[PrefixSpaceLabel].Value);
+                    patternBuilder.Append("\r\n").Append(matchCaptureData.Match.Groups[PrefixSpaceLabel].Value);
                     whiteSpaceLength += 2 + matchCaptureData.Match.Groups[PrefixSpaceLabel].Length;
                 }
                 patternBuilder.Append(precedingSpace);
