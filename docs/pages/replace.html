@@ -16,8 +16,6 @@
   <main>
     <div class="content">
 
-      <div class="draft-banner">Draft: the documentation is still being written.</div>
-
       <h1>Replace patterns</h1>
       <p class="lede">
         What goes in the Replace box: the captures from Find, and options that change them on the way out.
@@ -207,6 +205,27 @@
         </ul>
         <p>Text before and after an <code>ml</code> on the same line is repeated on every line:</p>
         <rx-example name="replace-lists-wrap" title="Wrap every line in a tag"></rx-example>
+
+        <h3 id="nested-lists">Nested lists</h3>
+        <p>
+          If Find has a <a href="find.html#nested-lists">list inside each item</a>, put an <code>m</code> for it in the item pattern.
+          It writes only the current item's list, and can have its own separator, order and item pattern:
+        </p>
+        <rx-example name="replace-lists-nested" title="Number the groups and sort their items"></rx-example>
+        <p>
+          <a href="#match-numbers"><code>##</code></a> always counts the items of the list it's directly in.
+          Outside the item pattern, <rx-replace>[[item|m|, ]]</rx-replace> would write the items from every group as one list.
+        </p>
+
+        <h3 id="outside-captures">Captures from outside the list</h3>
+        <p>
+          An item pattern can also use captures that aren't part of the list. They're the same for every item:
+        </p>
+        <rx-example name="replace-lists-outside" title="Repeat a name for every item"></rx-example>
+        <p>
+          In a nested list, this includes the captures of the item around it. A capture that belongs to the list
+          but is missing from an item writes nothing for that item.
+        </p>
       </section>
 
       <!-- ===================================================================== -->
@@ -233,6 +252,10 @@
           and then rewritten:
         </p>
         <rx-example name="replace-sort-by" title="Sort by quantity"></rx-example>
+        <p>
+          If an item has several of that capture, the first one counts. If it has none, it's sorted as <code>0</code>
+          for a <code>d</code> capture, or as empty text for any other.
+        </p>
         <p>
           Separate several orders with commas. The second order decides between items that are equal in the first,
           and so on:

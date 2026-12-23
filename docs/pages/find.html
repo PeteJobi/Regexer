@@ -16,8 +16,6 @@
   <main>
     <div class="content">
 
-      <div class="draft-banner">Draft: the documentation is still being written.</div>
-
       <h1>Find patterns</h1>
       <p class="lede">
         Everything you can put inside <rx-find>[[«name=x»]]</rx-find> in the Find box, from a simple capture to blocks of lines
@@ -390,6 +388,25 @@
           the captures from a block of lines into one line:
         </p>
         <rx-example name="find-lines-inner-joined" title="Join the items into one line"></rx-example>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="nested-lists">
+        <h2>Nested lists</h2>
+        <p>
+          An item or line pattern can contain another <code>m</code>, so you can match a list inside each item.
+          Here, every line of the block has a name and its own list:
+        </p>
+        <rx-example name="find-nested-lists" title="Rewrite a list on every line"></rx-example>
+        <p>
+          In Replace, <rx-replace>[[items|m| + ]]</rx-replace> is inside the line pattern, so it writes only that line's items.
+          See <a href="replace.html#nested-lists">Nested lists</a> in Replace for more.
+        </p>
+        <ul>
+          <li>Lists can be nested as deeply as you need.</li>
+          <li>The inner list has to be an <code>m</code>. An <code>ml</code> can't go inside an item or line pattern, because it must be alone on its line.</li>
+          <li>Each list needs its own separator, one that the lists inside it don't use.</li>
+        </ul>
       </section>
 
       <!-- ===================================================================== -->

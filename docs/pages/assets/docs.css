@@ -114,11 +114,6 @@ code.rx .rx-ph { font-style: italic; font-weight: 400; }
 /* Highlighted inline patterns sit on the text box colour, as in the app. */
 code.rx { background: var(--surface); }
 
-.draft-banner {
-  background: var(--accent-soft); border: 1px dashed var(--accent);
-  border-radius: var(--radius); padding: 10px 14px; font-size: 14px; margin-bottom: 28px;
-}
-
 /* ---------- The four boxes ---------- */
 .boxes { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 16px 0 22px; }
 .box {
