@@ -815,7 +815,8 @@ namespace RegexerV2
                 case TokenName.Optional:
                     var modifier = pattern.AsSpan(children[0].Index, children[0].Length);
 
-                    if ((modifier is not "o" || !TryGetCapture(out var capture) || capture.Value == string.Empty) && (modifier is not "oi" || (TryGetCapture(out capture) && capture.Value != string.Empty)))
+                    var hasCapture = TryGetCapture(out var capture);
+                    if ((modifier is not "o" || !hasCapture || capture.Value == string.Empty) && (modifier is not "oi" || (hasCapture && capture.Value != string.Empty)))
                     {
                         for (var i = 2; i < children.Count - 1; i++)
                         {
@@ -889,7 +890,8 @@ namespace RegexerV2
                         "l" => capture.Value.ToLower(), //l: Lower case
                         "fu" => capture.Value[..1].ToUpper() + capture.Value[1..], //fu: First letter upper case
                         "fl" => capture.Value[..1].ToLower() + capture.Value[1..], //fl: First letter lower case
-                        _ => capture.Value[..1].ToUpper() + capture.Value[1..].ToLower() //s: Sentence case
+                        "s" => capture.Value[..1].ToUpper() + capture.Value[1..].ToLower(), //s: Sentence case
+                        _ => throw new ArgumentOutOfRangeException()
                     });
                     outputCaptures.Add(new MatchData(patternToken.Index + outputOffset, capture.Length,
                         patternBuilder.ToString(patternToken.Index + outputOffset, capture.Length)));
@@ -910,14 +912,9 @@ namespace RegexerV2
 
             bool TryGetCapture(out Capture capture)
             {
-                var captures = matchCaptureData.Match.Groups[label].Captures;
-                if (matchCaptureData.CaptureIndex >= captures.Count)
-                {
-                    capture = default;
-                    return false;
-                }
-                capture = captures[matchCaptureData.CaptureIndex];
-                return true;
+                var captures = FindCaptures(matchCaptureData.Scope, matchCaptureData.Match.Groups[label].Captures);
+                capture = captures.Count > 0 ? captures[0] : null!;
+                return captures.Count > 0;
             }
         }
 
@@ -936,7 +933,7 @@ namespace RegexerV2
             if (n.DidNotExist) outputIndieMatches.Insert(n.Index, new IndividualMatch(label, outputCaptures));
             else outputCaptures = outputIndieMatches[n.Index].Captures;
 
-            var inputCaptures = matchCaptureData.Match.Groups[label].Captures;
+            var inputCaptures = FindCaptures(matchCaptureData.Scope, matchCaptureData.Match.Groups[label].Captures);
             const int sortIndex = 6;
             var singleLineIndex = 7;
             int[] order = [.. Enumerable.Range(0, inputCaptures.Count)];
@@ -944,7 +941,7 @@ namespace RegexerV2
             if (children.Count > sortIndex && children[sortIndex].Name == TokenName.MatchMultipleReorder)
             {
                 singleLineIndex = 8;
-                GetMatchMultipleOrderIndices((ComplexToken)children[sortIndex], matchCaptureData, label, ref order);
+                GetMatchMultipleOrderIndices((ComplexToken)children[sortIndex], matchCaptureData, label, inputCaptures, ref order);
             }
 
             var totalLength = 0;
@@ -959,7 +956,7 @@ namespace RegexerV2
                     for (var i = singleLineIndex; i < children.Count - 1; i++)
                     {
                         var singleLineToken = (ComplexToken)children[i];
-                        var length = ProcessReplaceFullStructure(pattern, singleLineToken.Children, matchCaptureData with { CaptureIndex = s, CaptureCount = inputCaptures.Count },
+                        var length = ProcessReplaceFullStructure(pattern, singleLineToken.Children, matchCaptureData with { Scope = new Scope(inputCaptures[s], inputCaptures, matchCaptureData.Scope), CaptureIndex = s, CaptureCount = inputCaptures.Count },
                             outputIndieMatches, outputMatchData.Index - children[singleLineIndex].Index - offset);
                         offset += singleLineToken.Length - length;
                         outputMatchData.Length += length;
@@ -981,10 +978,53 @@ namespace RegexerV2
             return totalLength;
         }
 
-        private void GetMatchMultipleOrderIndices(ComplexToken reorderToken, MatchCaptureData matchCaptureData, string patternLabel, ref int[] order)
+        private static IList<Capture> FindCaptures(Scope scope, IList<Capture> all)
+        {
+            Scope? inner = null;
+            for (var current = scope; current != null; inner = current, current = current.Parent)
+            {
+                var found = CapturesWithin(current.Item, all);
+                if (found.Count == 0) continue;
+                //Found further out, but inside another item of the list: this item simply doesn't have it
+                if (inner != null && IsInsideAny(inner.Items, found[0])) return [];
+                return found;
+            }
+            return [];
+        }
+
+        private static IList<Capture> CapturesWithin(Capture parent, IList<Capture> all)
+        {
+            var start = CountWhile(all, c => c.Index < parent.Index);
+            var end = CountWhile(all, c => c.Index + c.Length <= parent.Index + parent.Length);
+            if (start == 0 && end == all.Count) return all;
+            var captures = new List<Capture>();
+            for (var i = start; i < end; i++) captures.Add(all[i]);
+            return captures;
+        }
+
+        private static bool IsInsideAny(IList<Capture> items, Capture capture)
+        {
+            var i = CountWhile(items, item => item.Index <= capture.Index) - 1;
+            return i >= 0 && capture.Index + capture.Length <= items[i].Index + items[i].Length;
+        }
+
+        //Binary search. The captures of a group are in order, so the condition is true up to some point and false after it
+        private static int CountWhile(IList<Capture> captures, Func<Capture, bool> condition)
+        {
+            int low = 0, high = captures.Count;
+            while (low < high)
+            {
+                var middle = (low + high) / 2;
+                if (condition(captures[middle])) low = middle + 1;
+                else high = middle;
+            }
+            return low;
+        }
+
+        private void GetMatchMultipleOrderIndices(ComplexToken reorderToken, MatchCaptureData matchCaptureData, string patternLabel, IList<Capture> captures, ref int[] order)
         {
             var sortParamsTokens = reorderToken.Children;
-            var paramCaptures = new List<CaptureCollection>();
+            var paramCaptures = new List<IList<string>>();
             var sortParams = new List<(int ArrayIndex, bool Ascending, bool IsDigit)>();
             for (var i = 1; i < sortParamsTokens.Count; i += 2)
             {
@@ -996,9 +1036,13 @@ namespace RegexerV2
                     {
                         if (!matchCaptureData.Match.Groups.ContainsKey(paramTokens[2].Text)) continue;
                         captureLabel = paramTokens[2].Text;
+                        paramCaptures.Add(GetParamCaptures(captureLabel, patternMap[captureLabel].IsDigit));
                     }
-                    else captureLabel = patternLabel;
-                    paramCaptures.Add(matchCaptureData.Match.Groups[captureLabel].Captures);
+                    else
+                    {
+                        captureLabel = patternLabel;
+                        paramCaptures.Add([.. captures.Select(c => c.Value)]);
+                    }
                     sortParams.Add((sortParams.Count, paramTokens[0].Text == ">", patternMap[captureLabel].IsDigit));
                 }
                 else
@@ -1010,7 +1054,20 @@ namespace RegexerV2
 
             if (paramCaptures.Count > 0)
             {
-                order = SortMultiCriteria(paramCaptures, sortParams, matchCaptureData.Match.Groups[patternLabel].Captures.Count);
+                order = SortMultiCriteria(paramCaptures, sortParams, captures.Count);
+            }
+            return;
+
+            IList<string> GetParamCaptures(string captureLabel, bool isDigit)
+            {
+                var labelCaptures = FindCaptures(matchCaptureData.Scope, matchCaptureData.Match.Groups[captureLabel].Captures);
+                var values = new List<string>();
+                foreach (var item in captures)
+                {
+                    var found = CapturesWithin(item, labelCaptures);
+                    values.Add(found.Count > 0 ? found[0].Value : isDigit ? "0" : string.Empty);
+                }
+                return values;
             }
         }
 
@@ -1087,7 +1144,7 @@ namespace RegexerV2
                 return multiLineToken.Length;
             }
 
-            var lineCaptures = matchCaptureData.Match.Groups[label].Captures;
+            var lineCaptures = FindCaptures(matchCaptureData.Scope, matchCaptureData.Match.Groups[label].Captures);
 
             var outputCaptures = new List<MatchData>();
             var n = GetAlphabeticalOrderIndex(outputIndieMatches, l => l.Label, label);
@@ -1100,7 +1157,7 @@ namespace RegexerV2
             if (children.Count > sortIndex && children[sortIndex].Name == TokenName.MatchMultipleReorder)
             {
                 singleLineIndex = 8;
-                GetMatchMultipleOrderIndices((ComplexToken)children[sortIndex], matchCaptureData, label, ref order);
+                GetMatchMultipleOrderIndices((ComplexToken)children[sortIndex], matchCaptureData, label, lineCaptures, ref order);
             }
 
             var spaceStartIndexOffset = pattern[children[0].Index] == '\r' && pattern[children[0].Index + 1] == '\n' ? 2 : 0;
@@ -1127,7 +1184,7 @@ namespace RegexerV2
                     for (var i = singleLineIndex; i < children.Count - 3; i++)
                     {
                         var singleLineToken = (ComplexToken)children[i];
-                        var length = ProcessReplaceFullStructure(pattern, singleLineToken.Children, matchCaptureData with { CaptureIndex = s, CaptureCount = lineCaptures.Count },
+                        var length = ProcessReplaceFullStructure(pattern, singleLineToken.Children, matchCaptureData with { Scope = new Scope(lineCaptures[s], lineCaptures, matchCaptureData.Scope), CaptureIndex = s, CaptureCount = lineCaptures.Count },
                             outputIndieMatches, outputMatchData.Index - children[singleLineIndex].Index - offset);
                         offset += singleLineToken.Length - length;
                         outputMatchData.Length += length;
@@ -1326,7 +1383,7 @@ namespace RegexerV2
             return (left, true);
         }
 
-        private static int[] SortMultiCriteria(List<CaptureCollection> captureCollections, List<(int ArrayIndex, bool Ascending, bool IsDigit)> criteria, int length) //Initial code by Gemini Auto
+        private static int[] SortMultiCriteria(List<IList<string>> captureValues, List<(int ArrayIndex, bool Ascending, bool IsDigit)> criteria, int length) //Initial code by Gemini Auto
         {
             // Allocate the index array once
             var indices = new int[length];
@@ -1340,9 +1397,9 @@ namespace RegexerV2
             {
                 foreach (var (arrIdx, ascending, isDigit) in criteria)
                 {
-                    var targetArray = captureCollections[arrIdx];
-                    var val1 = targetArray[i1].Value;
-                    var val2 = targetArray[i2].Value;
+                    var targetArray = captureValues[arrIdx];
+                    var val1 = targetArray[i1];
+                    var val2 = targetArray[i2];
 
                     var comparison = isDigit 
                         ? int.Parse(val1).CompareTo(int.Parse(val2))
@@ -1351,7 +1408,7 @@ namespace RegexerV2
                     if (comparison != 0) return ascending ? comparison : -comparison;
                 }
 
-                return 0; // All criteria matched; preserve original relative order
+                return i1.CompareTo(i2); // All criteria matched; preserve original relative order
             });
 
             return indices;
@@ -1473,12 +1530,15 @@ namespace RegexerV2
         }
     }
 
-    internal struct MatchCaptureData(Match match, int matchIndex, int captureIndex, int matchCount, int captureCount)
+    internal record Scope(Capture Item, IList<Capture> Items, Scope? Parent);
+
+    internal struct MatchCaptureData(Match match, int matchIndex, Scope scope, int captureIndex, int matchCount, int captureCount)
     {
-        internal MatchCaptureData(Match match, int matchIndex, int matchCount): this(match, matchIndex, 0, matchCount, 1){}
+        internal MatchCaptureData(Match match, int matchIndex, int matchCount): this(match, matchIndex, new Scope(match, [match], null), 0, matchCount, 1){}
 
         public Match Match { get; set; } = match;
         public int MatchIndex { get; set; } = matchIndex;
+        public Scope Scope { get; set; } = scope;
         public int CaptureIndex { get; set; } = captureIndex;
         public int MatchCount { get; set; } = matchCount;
         public int CaptureCount { get; set; } = captureCount;
