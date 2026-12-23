@@ -1,0 +1,15 @@
+$.ajax({
+    url: [[url]],[[comment|o]]
+    [[u|contentType: "application/json",]]
+    [[u|method: "[[method|w]]",]]
+    [[hasData|u|data: [[data]],]]
+    [[u|success: () => {]]
+    [[typed|u|success: ([[result|w]]: [[type]]) => {]]
+    [[untyped|u|success: [[value|w]] => {]]
+        [[done|ml]]
+    },
+    error: (xhr, status, error) => {
+        console.log(xhr.responseText, status, error)
+        [[failed|ml|o]]
+    }
+})

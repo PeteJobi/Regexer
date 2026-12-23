@@ -115,6 +115,10 @@ Output
 
 `m` matches a list of items on a line, here inside each line of a block. `>` sorts the items.
 
+### Refactor real code
+
+Patterns can also handle code that's written a little differently each time. [See one pair of patterns](https://petejobi.github.io/Regexer/refactoring.html) turn jQuery Ajax calls from a real codebase into calls to a new function.
+
 ## What patterns can do
 
 This is a summary. The [cheat sheet](https://petejobi.github.io/Regexer/cheat-sheet.html) lists every pattern.

@@ -1,0 +1,13 @@
+Functions.fetchCall[[type|o|<[[type]]>]]([[url]], {[[comment]]
+    method: "[[method|c|l]]",
+    [[hasData|u|data: [[data]],]]
+    notOk: (status, responseText) => {
+        console.log(responseText, status)
+        [[failed|ml]]
+    }
+}).then(response => {
+    if (!response.ok) return
+    [[typed|u|const [[result]] = response.result]]
+    [[untyped|u|const [[value]] = response.result]]
+    [[done|ml]]
+})

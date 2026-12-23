@@ -1,0 +1,67 @@
+const CourseInfo = ({ classe, course }: Types.ICourseInfo) => {
+    const [stats, setStats] = useState<Types.IPostStats>()
+
+    const setRating = (score: Objects.RatingChoice) => {
+        $.ajax({
+            url: Strings.URL_CLASS + "rating",
+            contentType: "application/json",
+            method: "POST",
+            data: JSON.stringify({ classId: classe.id, score }),
+            success: (extra: Types.IClassExtra) => {
+                if (!hasMounted.current) return
+                setMyRating(extra.myRating)
+                fetchInitRatings()
+            },
+            error: (xhr, status, error) => {
+                console.log(xhr.responseText, status, error)
+            }
+        })
+    }
+
+    const fetchMoreRatings = (refId: number) => {
+        return new Promise<Types.IRatings>((resolve, reject) => {
+            $.ajax({
+                url: Strings.URL_CLASS + "ratings/" + classe.id,
+                data: { count: Integers.OPTS_DOM_LIMIT, refId },
+                method: "GET",
+                contentType: "application/json",
+                success: (result: Types.IRatings) => {
+                    resolve(result)
+                },
+                error: (xhr, status, error) => {
+                    console.log(xhr.responseText, status, error)
+                    reject("An error occurred in fetchMoreRatings")
+                }
+            })
+        })
+    }
+
+    const deleteCourse = () => {
+        setIsLoading(true)
+        $.ajax({
+            url: Strings.URL_CLASS + "course/" + course.id, // api/Class/Course/5
+            method: "DELETE",
+            success: () => {
+                setIsLoading(false)
+                closeAllModals()
+            },
+            error: (xhr, status, error) => {
+                console.log(xhr.responseText, status, error)
+            }
+        })
+    }
+
+    useEffect(() => {
+        $.ajax({
+            url: Strings.URL_CLASS + "postStats",
+            method: "GET",
+            data: { courseId: course.id },
+            success: postStats => {
+                setStats(postStats)
+            },
+            error: (xhr, status, error) => {
+                console.log(xhr.responseText, status, error)
+            }
+        })
+    }, [])
+}

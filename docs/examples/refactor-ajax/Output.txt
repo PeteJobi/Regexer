@@ -1,0 +1,64 @@
+const CourseInfo = ({ classe, course }: Types.ICourseInfo) => {
+    const [stats, setStats] = useState<Types.IPostStats>()
+
+    const setRating = (score: Objects.RatingChoice) => {
+        Functions.fetchCall<Types.IClassExtra>(Strings.URL_CLASS + "rating", {
+            method: "post",
+            data: JSON.stringify({ classId: classe.id, score }),
+            notOk: (status, responseText) => {
+                console.log(responseText, status)
+            }
+        }).then(response => {
+            if (!response.ok) return
+            const extra = response.result
+            if (!hasMounted.current) return
+            setMyRating(extra.myRating)
+            fetchInitRatings()
+        })
+    }
+
+    const fetchMoreRatings = (refId: number) => {
+        return new Promise<Types.IRatings>((resolve, reject) => {
+            Functions.fetchCall<Types.IRatings>(Strings.URL_CLASS + "ratings/" + classe.id, {
+                method: "get",
+                data: { count: Integers.OPTS_DOM_LIMIT, refId },
+                notOk: (status, responseText) => {
+                    console.log(responseText, status)
+                    reject("An error occurred in fetchMoreRatings")
+                }
+            }).then(response => {
+                if (!response.ok) return
+                const result = response.result
+                resolve(result)
+            })
+        })
+    }
+
+    const deleteCourse = () => {
+        setIsLoading(true)
+        Functions.fetchCall(Strings.URL_CLASS + "course/" + course.id, { // api/Class/Course/5
+            method: "delete",
+            notOk: (status, responseText) => {
+                console.log(responseText, status)
+            }
+        }).then(response => {
+            if (!response.ok) return
+            setIsLoading(false)
+            closeAllModals()
+        })
+    }
+
+    useEffect(() => {
+        Functions.fetchCall(Strings.URL_CLASS + "postStats", {
+            method: "get",
+            data: { courseId: course.id },
+            notOk: (status, responseText) => {
+                console.log(responseText, status)
+            }
+        }).then(response => {
+            if (!response.ok) return
+            const postStats = response.result
+            setStats(postStats)
+        })
+    }, [])
+}

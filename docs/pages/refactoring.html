@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Refactoring real code · Regexer Documentation</title>
+<meta name="description" content="A full example of using Regexer on a real codebase: turning jQuery Ajax calls that are all written a little differently into calls to a new function.">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/highlight.css">
+</head>
+<body>
+<div class="layout">
+
+<rx-include src="_nav.html"></rx-include>
+
+  <main>
+    <div class="content">
+
+      <h1>Refactoring real code</h1>
+      <p class="lede">
+        Regexer is at its best when the same change has to be made in many places that aren't quite the same.
+        This example comes from a real React codebase, shortened to fit on a page.
+      </p>
+
+      <!-- ===================================================================== -->
+      <section id="the-job">
+        <h2>The job</h2>
+        <p>
+          The code makes its requests with jQuery's <code>$.ajax</code>, and they all need to use a new function,
+          <code>Functions.fetchCall</code>, which returns a promise. A plain find and replace can't do it,
+          because no two calls look the same:
+        </p>
+        <ul>
+          <li>The settings come in a different order each time, and some are missing.</li>
+          <li><code>success</code> takes a typed value, an untyped one, or nothing.</li>
+          <li>One address has a comment after it that should be kept.</li>
+          <li>The code inside <code>success</code> and <code>error</code> is different, and so is the indentation.</li>
+        </ul>
+        <p>One Find and one Replace pattern handle all of them:</p>
+        <rx-example name="refactor-ajax" title="Turn $.ajax calls into fetchCall"></rx-example>
+        <p>Everything around the calls is left alone, and each new call is indented like the one it replaced.</p>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="how-it-works">
+        <h2>How it works</h2>
+        <p>The Find pattern is one of the calls, with patterns in the places where the others differ:</p>
+        <dl class="breakdown">
+          <dt><rx-find>[[url]],[[comment|o]]</rx-find></dt>
+          <dd>The address, then a comment if there is one. See <a href="find.html#greedy-optional">Greedy and optional</a>.</dd>
+          <dt><rx-find>[[u|method: "[[method|w]]",]]</rx-find></dt>
+          <dd>
+            A line that can be missing. Lines like this that follow each other can also come in
+            <a href="find.html#any-order">any order</a>.
+          </dd>
+          <dt><rx-find>[[typed|u|success: ([[result|w]]: [[type]]) =&gt; {]]</rx-find></dt>
+          <dd>One of three such lines, one for each way <code>success</code> is written. The names <code>typed</code> and <code>untyped</code> tell Replace which one was found.</dd>
+          <dt><rx-find>[[done|ml]]</rx-find></dt>
+          <dd>All the code inside <code>success</code>, however many <a href="find.html#blocks-of-lines">lines</a> it has.</dd>
+          <dt><rx-find>[[failed|ml|o]]</rx-find></dt>
+          <dd>Any code that comes after the usual <code>console.log</code>. The <code>o</code> allows no lines at all.</dd>
+        </dl>
+        <p>Replace is the new code, with the captures where they belong:</p>
+        <dl class="breakdown">
+          <dt><rx-replace>[[type|o|&lt;[[type]]&gt;]]</rx-replace></dt>
+          <dd>Writes <code>&lt;Types.IRatings&gt;</code>, or nothing if there was no type. See <a href="replace.html#if-found">Text if found</a>.</dd>
+          <dt><rx-replace>[[method|c|l]]</rx-replace></dt>
+          <dd>The method in <a href="replace.html#case">lower case</a>.</dd>
+          <dt><rx-replace>[[typed|u|const [[result]] = response.result]]</rx-replace></dt>
+          <dd>A line that's written only if the typed <code>success</code> was found. Otherwise the whole line is left out, so no empty line is left behind.</dd>
+        </dl>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="your-own">
+        <h2>Writing your own</h2>
+        <ol>
+          <li>Paste one piece of the code into Find. It matches itself, so you start with something that works.</li>
+          <li>Swap the parts that change for captures, and blocks of code for <rx-find>[[name|ml]]</rx-find>.</li>
+          <li>Look in the Input for pieces that aren't highlighted yet. Turn whatever makes them different into an optional part, and repeat until they all match.</li>
+          <li>Write the new code in Replace.</li>
+          <li>Save the pair as a template if you'll need it for other files.</li>
+        </ol>
+
+        <div class="callout warn">
+          <span class="ct">Check for anything left over</span>
+          <p>
+            Search the Output for the old code, here <code>$.ajax</code>, in case something didn't match.
+            A common reason is an empty line inside an indented block: it needs the same indentation as the lines around it,
+            and many editors remove that.
+          </p>
+        </div>
+      </section>
+
+      <div class="next-page">
+        <span>Next</span>
+        <a href="cheat-sheet.html">Cheat sheet: every pattern on one page →</a>
+      </div>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>
