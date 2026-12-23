@@ -1,0 +1,108 @@
+﻿[
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "n",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 1,
+              "Text": "1"
+            },
+            {
+              "Index": 2,
+              "Length": 1,
+              "Text": "2"
+            },
+            {
+              "Index": 4,
+              "Length": 1,
+              "Text": "3"
+            }
+          ]
+        },
+        {
+          "Label": "row",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 4,
+              "Text": "1,2;"
+            },
+            {
+              "Index": 4,
+              "Length": 2,
+              "Text": "3;"
+            }
+          ]
+        },
+        {
+          "Label": "v",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 1,
+              "Text": "1"
+            },
+            {
+              "Index": 2,
+              "Length": 1,
+              "Text": "2"
+            },
+            {
+              "Index": 4,
+              "Length": 1,
+              "Text": "3"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 6,
+      "Text": "1,2;3;"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "row",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 3,
+              "Text": "1+2"
+            },
+            {
+              "Index": 6,
+              "Length": 1,
+              "Text": "3"
+            }
+          ]
+        },
+        {
+          "Label": "v",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 1,
+              "Text": "1"
+            },
+            {
+              "Index": 2,
+              "Length": 1,
+              "Text": "2"
+            },
+            {
+              "Index": 6,
+              "Length": 1,
+              "Text": "3"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 7,
+      "Text": "1+2 / 3"
+    }
+  }
+]

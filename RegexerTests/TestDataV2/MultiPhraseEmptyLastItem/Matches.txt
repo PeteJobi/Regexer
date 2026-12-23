@@ -1,0 +1,121 @@
+﻿[
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "l",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 1,
+              "Text": "a"
+            },
+            {
+              "Index": 2,
+              "Length": 1,
+              "Text": "b"
+            }
+          ]
+        },
+        {
+          "Label": "p",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 1,
+              "Text": "a"
+            },
+            {
+              "Index": 2,
+              "Length": 1,
+              "Text": "b"
+            }
+          ]
+        },
+        {
+          "Label": "q",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 1,
+              "Text": "a"
+            },
+            {
+              "Index": 2,
+              "Length": 1,
+              "Text": "b"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 4,
+      "Text": "a,b,"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "l",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 1,
+              "Text": "a"
+            },
+            {
+              "Index": 2,
+              "Length": 1,
+              "Text": "b"
+            },
+            {
+              "Index": 4,
+              "Length": 0,
+              "Text": ""
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 4,
+      "Text": "a+b+"
+    }
+  },
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "l",
+          "Captures": []
+        },
+        {
+          "Label": "p",
+          "Captures": []
+        },
+        {
+          "Label": "q",
+          "Captures": []
+        }
+      ],
+      "Index": 4,
+      "Length": 0,
+      "Text": ""
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "l",
+          "Captures": [
+            {
+              "Index": 4,
+              "Length": 0,
+              "Text": ""
+            }
+          ]
+        }
+      ],
+      "Index": 4,
+      "Length": 0,
+      "Text": ""
+    }
+  }
+]

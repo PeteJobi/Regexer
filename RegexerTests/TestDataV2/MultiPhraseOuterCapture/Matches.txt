@@ -1,0 +1,128 @@
+﻿[
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "l",
+          "Captures": [
+            {
+              "Index": 8,
+              "Length": 1,
+              "Text": "a"
+            },
+            {
+              "Index": 11,
+              "Length": 1,
+              "Text": "b"
+            },
+            {
+              "Index": 14,
+              "Length": 1,
+              "Text": "c"
+            }
+          ]
+        },
+        {
+          "Label": "p",
+          "Captures": [
+            {
+              "Index": 8,
+              "Length": 1,
+              "Text": "a"
+            },
+            {
+              "Index": 11,
+              "Length": 1,
+              "Text": "b"
+            },
+            {
+              "Index": 14,
+              "Length": 1,
+              "Text": "c"
+            }
+          ]
+        },
+        {
+          "Label": "t",
+          "Captures": [
+            {
+              "Index": 5,
+              "Length": 1,
+              "Text": "X"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 15,
+      "Text": "Team X: a, b, c"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "l",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 3,
+              "Text": "X-a"
+            },
+            {
+              "Index": 5,
+              "Length": 3,
+              "Text": "X-b"
+            },
+            {
+              "Index": 10,
+              "Length": 3,
+              "Text": "X-c"
+            }
+          ]
+        },
+        {
+          "Label": "p",
+          "Captures": [
+            {
+              "Index": 2,
+              "Length": 1,
+              "Text": "a"
+            },
+            {
+              "Index": 7,
+              "Length": 1,
+              "Text": "b"
+            },
+            {
+              "Index": 12,
+              "Length": 1,
+              "Text": "c"
+            }
+          ]
+        },
+        {
+          "Label": "t",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 1,
+              "Text": "X"
+            },
+            {
+              "Index": 5,
+              "Length": 1,
+              "Text": "X"
+            },
+            {
+              "Index": 10,
+              "Length": 1,
+              "Text": "X"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 13,
+      "Text": "X-a, X-b, X-c"
+    }
+  }
+]

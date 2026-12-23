@@ -1,0 +1,168 @@
+﻿[
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "k",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 1,
+              "Text": "b"
+            },
+            {
+              "Index": 10,
+              "Length": 1,
+              "Text": "a"
+            }
+          ]
+        },
+        {
+          "Label": "n",
+          "Captures": [
+            {
+              "Index": 3,
+              "Length": 1,
+              "Text": "3"
+            },
+            {
+              "Index": 5,
+              "Length": 1,
+              "Text": "1"
+            },
+            {
+              "Index": 7,
+              "Length": 1,
+              "Text": "2"
+            },
+            {
+              "Index": 13,
+              "Length": 1,
+              "Text": "8"
+            },
+            {
+              "Index": 15,
+              "Length": 1,
+              "Text": "9"
+            }
+          ]
+        },
+        {
+          "Label": "row",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 8,
+              "Text": "b: 3,1,2"
+            },
+            {
+              "Index": 10,
+              "Length": 6,
+              "Text": "a: 8,9"
+            }
+          ]
+        },
+        {
+          "Label": "v",
+          "Captures": [
+            {
+              "Index": 3,
+              "Length": 1,
+              "Text": "3"
+            },
+            {
+              "Index": 5,
+              "Length": 1,
+              "Text": "1"
+            },
+            {
+              "Index": 7,
+              "Length": 1,
+              "Text": "2"
+            },
+            {
+              "Index": 13,
+              "Length": 1,
+              "Text": "8"
+            },
+            {
+              "Index": 15,
+              "Length": 1,
+              "Text": "9"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 16,
+      "Text": "b: 3,1,2; a: 8,9"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "k",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 1,
+              "Text": "a"
+            },
+            {
+              "Index": 8,
+              "Length": 1,
+              "Text": "b"
+            }
+          ]
+        },
+        {
+          "Label": "row",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 5,
+              "Text": "a=8+9"
+            },
+            {
+              "Index": 8,
+              "Length": 7,
+              "Text": "b=1+2+3"
+            }
+          ]
+        },
+        {
+          "Label": "v",
+          "Captures": [
+            {
+              "Index": 2,
+              "Length": 1,
+              "Text": "8"
+            },
+            {
+              "Index": 4,
+              "Length": 1,
+              "Text": "9"
+            },
+            {
+              "Index": 10,
+              "Length": 1,
+              "Text": "1"
+            },
+            {
+              "Index": 12,
+              "Length": 1,
+              "Text": "2"
+            },
+            {
+              "Index": 14,
+              "Length": 1,
+              "Text": "3"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 15,
+      "Text": "a=8+9 / b=1+2+3"
+    }
+  }
+]

@@ -1,0 +1,253 @@
+﻿[
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "k",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 1,
+              "Text": "a"
+            },
+            {
+              "Index": 10,
+              "Length": 1,
+              "Text": "b"
+            },
+            {
+              "Index": 16,
+              "Length": 1,
+              "Text": "c"
+            }
+          ]
+        },
+        {
+          "Label": "n",
+          "Captures": [
+            {
+              "Index": 3,
+              "Length": 1,
+              "Text": "1"
+            },
+            {
+              "Index": 5,
+              "Length": 1,
+              "Text": "2"
+            },
+            {
+              "Index": 7,
+              "Length": 1,
+              "Text": "3"
+            },
+            {
+              "Index": 13,
+              "Length": 1,
+              "Text": "4"
+            },
+            {
+              "Index": 19,
+              "Length": 1,
+              "Text": "5"
+            },
+            {
+              "Index": 21,
+              "Length": 1,
+              "Text": "6"
+            }
+          ]
+        },
+        {
+          "Label": "row",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 8,
+              "Text": "a: 1,2,3"
+            },
+            {
+              "Index": 10,
+              "Length": 4,
+              "Text": "b: 4"
+            },
+            {
+              "Index": 16,
+              "Length": 6,
+              "Text": "c: 5,6"
+            }
+          ]
+        },
+        {
+          "Label": "v",
+          "Captures": [
+            {
+              "Index": 3,
+              "Length": 1,
+              "Text": "1"
+            },
+            {
+              "Index": 5,
+              "Length": 1,
+              "Text": "2"
+            },
+            {
+              "Index": 7,
+              "Length": 1,
+              "Text": "3"
+            },
+            {
+              "Index": 13,
+              "Length": 1,
+              "Text": "4"
+            },
+            {
+              "Index": 19,
+              "Length": 1,
+              "Text": "5"
+            },
+            {
+              "Index": 21,
+              "Length": 1,
+              "Text": "6"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 22,
+      "Text": "a: 1,2,3; b: 4; c: 5,6"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "k",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 1,
+              "Text": "a"
+            },
+            {
+              "Index": 3,
+              "Length": 1,
+              "Text": "a"
+            },
+            {
+              "Index": 6,
+              "Length": 1,
+              "Text": "a"
+            },
+            {
+              "Index": 11,
+              "Length": 1,
+              "Text": "b"
+            },
+            {
+              "Index": 16,
+              "Length": 1,
+              "Text": "c"
+            },
+            {
+              "Index": 19,
+              "Length": 1,
+              "Text": "c"
+            }
+          ]
+        },
+        {
+          "Label": "n",
+          "Captures": [
+            {
+              "Index": 1,
+              "Length": 1,
+              "Text": "1"
+            },
+            {
+              "Index": 4,
+              "Length": 1,
+              "Text": "2"
+            },
+            {
+              "Index": 7,
+              "Length": 1,
+              "Text": "3"
+            },
+            {
+              "Index": 12,
+              "Length": 1,
+              "Text": "4"
+            },
+            {
+              "Index": 17,
+              "Length": 1,
+              "Text": "5"
+            },
+            {
+              "Index": 20,
+              "Length": 1,
+              "Text": "6"
+            }
+          ]
+        },
+        {
+          "Label": "row",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 8,
+              "Text": "a1+a2+a3"
+            },
+            {
+              "Index": 11,
+              "Length": 2,
+              "Text": "b4"
+            },
+            {
+              "Index": 16,
+              "Length": 5,
+              "Text": "c5+c6"
+            }
+          ]
+        },
+        {
+          "Label": "v",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 2,
+              "Text": "a1"
+            },
+            {
+              "Index": 3,
+              "Length": 2,
+              "Text": "a2"
+            },
+            {
+              "Index": 6,
+              "Length": 2,
+              "Text": "a3"
+            },
+            {
+              "Index": 11,
+              "Length": 2,
+              "Text": "b4"
+            },
+            {
+              "Index": 16,
+              "Length": 2,
+              "Text": "c5"
+            },
+            {
+              "Index": 19,
+              "Length": 2,
+              "Text": "c6"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 21,
+      "Text": "a1+a2+a3 / b4 / c5+c6"
+    }
+  }
+]

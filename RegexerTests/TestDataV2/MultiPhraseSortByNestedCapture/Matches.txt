@@ -1,0 +1,128 @@
+﻿[
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "l",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 4,
+              "Text": "x3.4"
+            },
+            {
+              "Index": 6,
+              "Length": 2,
+              "Text": "y1"
+            },
+            {
+              "Index": 10,
+              "Length": 2,
+              "Text": "z2"
+            }
+          ]
+        },
+        {
+          "Label": "n",
+          "Captures": [
+            {
+              "Index": 1,
+              "Length": 1,
+              "Text": "3"
+            },
+            {
+              "Index": 3,
+              "Length": 1,
+              "Text": "4"
+            },
+            {
+              "Index": 7,
+              "Length": 1,
+              "Text": "1"
+            },
+            {
+              "Index": 11,
+              "Length": 1,
+              "Text": "2"
+            }
+          ]
+        },
+        {
+          "Label": "p",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 1,
+              "Text": "x"
+            },
+            {
+              "Index": 6,
+              "Length": 1,
+              "Text": "y"
+            },
+            {
+              "Index": 10,
+              "Length": 1,
+              "Text": "z"
+            }
+          ]
+        },
+        {
+          "Label": "s",
+          "Captures": [
+            {
+              "Index": 1,
+              "Length": 1,
+              "Text": "3"
+            },
+            {
+              "Index": 3,
+              "Length": 1,
+              "Text": "4"
+            },
+            {
+              "Index": 7,
+              "Length": 1,
+              "Text": "1"
+            },
+            {
+              "Index": 11,
+              "Length": 1,
+              "Text": "2"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 12,
+      "Text": "x3.4; y1; z2"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "l",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 2,
+              "Text": "y1"
+            },
+            {
+              "Index": 4,
+              "Length": 2,
+              "Text": "z2"
+            },
+            {
+              "Index": 8,
+              "Length": 4,
+              "Text": "x3.4"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 12,
+      "Text": "y1; z2; x3.4"
+    }
+  }
+]
