@@ -1,0 +1,62 @@
+# Builds the documentation site and publishes it to https://petejobi.github.io/Regexer/
+name: Publish docs
+
+# When to run
+on:
+  push:
+    branches: [master]
+    # Only when something that affects the site has changed
+    paths:
+      - docs/**
+      - RegexerDocs/**
+      - RegexerShared/**
+      - RegexerV2/**
+      - .github/workflows/docs.yml
+  # Adds a "Run workflow" button to the Actions tab
+  workflow_dispatch:
+
+# What the workflow is allowed to do
+permissions:
+  contents: read   # Read the code
+  pages: write     # Publish to GitHub Pages
+  id-token: write  # Prove to GitHub Pages that the site comes from this workflow
+
+# Publish one version at a time, and let a publish that has started finish
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  # Runs on a new, empty machine, so it has to get the code and install .NET first
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Install .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      # Also runs every example, and fails if an output is wrong. Nothing is published then.
+      - name: Build the site
+        run: dotnet run --project RegexerDocs
+
+      - name: Save the site for the next job
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs/site
+
+  # Runs on its own machine, and only if the build succeeded
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    # Shows the site's address on the workflow's page
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish the site
+        id: deployment
+        uses: actions/deploy-pages@v5
