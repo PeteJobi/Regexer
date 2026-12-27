@@ -17,6 +17,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RegexerShared", "RegexerSha
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RegexerDocs", "RegexerDocs\RegexerDocs.csproj", "{49EB7001-5AB9-433F-9811-C9EDACE1C47D}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RegexerVsix", "RegexerVsix\RegexerVsix.csproj", "{A9F2E779-46D1-4DA1-816C-AB73FAF60DF8}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -51,6 +53,10 @@ Global
 		{49EB7001-5AB9-433F-9811-C9EDACE1C47D}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{49EB7001-5AB9-433F-9811-C9EDACE1C47D}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{49EB7001-5AB9-433F-9811-C9EDACE1C47D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A9F2E779-46D1-4DA1-816C-AB73FAF60DF8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A9F2E779-46D1-4DA1-816C-AB73FAF60DF8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A9F2E779-46D1-4DA1-816C-AB73FAF60DF8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A9F2E779-46D1-4DA1-816C-AB73FAF60DF8}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Defines the extension's menu commands. RegexerPackage.cs says what they do. -->
+<CommandTable xmlns="http://schemas.microsoft.com/VisualStudio/2005-10-18/CommandTable">
+
+  <!-- Visual Studio's own menu IDs -->
+  <Extern href="stdidcmd.h"/>
+  <Extern href="vsshlids.h"/>
+
+  <Commands package="guidRegexerPackage">
+    <Buttons>
+      <Button guid="guidRegexerCommands" id="cmdidShowRegexerWindow" priority="0x0100" type="Button">
+        <!-- View > Other Windows -->
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_WNDO_OTRWNDWS1"/>
+        <Strings>
+          <ButtonText>Regexer</ButtonText>
+        </Strings>
+      </Button>
+    </Buttons>
+  </Commands>
+
+  <!-- These must match the values in RegexerPackage.cs. -->
+  <Symbols>
+    <GuidSymbol name="guidRegexerPackage" value="{1eea4587-7270-486c-8dd7-10abb10b38c1}" />
+    <GuidSymbol name="guidRegexerCommands" value="{dd5749dc-3402-4eb3-9656-6f5bca80dd7d}">
+      <IDSymbol name="cmdidShowRegexerWindow" value="0x0100" />
+    </GuidSymbol>
+  </Symbols>
+</CommandTable>

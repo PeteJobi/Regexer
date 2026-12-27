@@ -1,0 +1,9 @@
+{
+  "profiles": {
+    "Visual Studio test instance": {
+      "commandName": "Executable",
+      "executablePath": "$(DevEnvDir)devenv.exe",
+      "commandLineArgs": "/rootsuffix Exp"
+    }
+  }
+}

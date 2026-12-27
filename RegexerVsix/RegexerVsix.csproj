@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Visual Studio loads the extension into its own process, which runs on .NET Framework. -->
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWindowsForms>true</UseWindowsForms>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <VSSDKBuildToolsAutoSetup>true</VSSDKBuildToolsAutoSetup>
+    <VssdkCompatibleExtension>true</VssdkCompatibleExtension>
+    <ExtensionType>VSSDK</ExtensionType>
+    <!-- The .pkgdef file tells Visual Studio which windows and commands the extension has. It's made from the attributes on RegexerPackage. -->
+    <GeneratePkgDefFile>true</GeneratePkgDefFile>
+    <!-- Building in Visual Studio installs the extension in the test instance ("Exp"), which has its own settings and extensions. F5 starts it. -->
+    <DeployExtension Condition="'$(BuildingInsideVisualStudio)' == 'true'">true</DeployExtension>
+    <!-- Visual Studio 2022 (17.14) and later. The Microsoft.VisualStudio.SDK version below must not be newer than this. -->
+    <InstallationTargetVersion>[17.14, )</InstallationTargetVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectCapability Include="CreateVsixContainer" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.VSSDK.BuildTools" Version="18.13.1091" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.VisualStudio.SDK" Version="17.14.40265" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Design" />
+    <Reference Include="FastColoredTextBox">
+      <HintPath>..\RegexerUIV2\FastColoredTextBox.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <VSCTCompile Include="RegexerPackage.vsct">
+      <ResourceName>Menus.ctmenu</ResourceName>
+    </VSCTCompile>
+  </ItemGroup>
+
+  <!-- source.extension.vsixmanifest reads the version from here. -->
+  <Target Name="GetInstallationTargetVersion" Outputs="$(InstallationTargetVersion)" />
+
+</Project>
