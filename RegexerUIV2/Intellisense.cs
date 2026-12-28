@@ -188,12 +188,12 @@ namespace RegexerUIV2
                                 break;
                         }
                         break;
-                    case Whitespace whitespace:
-                        switch (whitespace.Type)
+                    case Anchor anchor:
+                        switch (anchor.Type)
                         {
-                            case WhitespaceType.END_OF_LINE:
-                                if (AlreadyAdded(suggestionToken.Ancestors, whitespace)) break;
-                                _allSuggestions.Add(new SuggestionItem("(Enter new line)", "\r\n", string.Empty, string.Empty));
+                            case AnchorType.END_OF_LINE:
+                                if (AlreadyAdded(suggestionToken.Ancestors, anchor)) break;
+                                _allSuggestions.Add(new SuggestionItem("(Enter new line)", Environment.NewLine, string.Empty, string.Empty));
                                 break;
                             //default:
                             //    throw new ArgumentOutOfRangeException();

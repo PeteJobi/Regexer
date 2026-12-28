@@ -514,7 +514,8 @@ namespace RegexerV2
         {
             Name = TokenName.MultiLine,
             Contents = [
-                new Whitespace{ Type = WhitespaceType.START_OF_LINE },
+                new Or{ Contents = [new Anchor(AnchorType.START_OF_PATTERN), CrlfNewLineSymbol, LfNewLineSymbol] },
+                new Whitespace{ NoLineBreaks = true },
                 OpenerSymbol,
                 new Vary(StructureQuantifier.ZERO_OR_ONE, new And
                 {
@@ -540,7 +541,8 @@ namespace RegexerV2
                     ]
                 }),
                 CloserSymbol,
-                new Whitespace{ Type = WhitespaceType.END_OF_LINE }
+                new Whitespace{ NoLineBreaks = true },
+                new Anchor(AnchorType.END_OF_LINE)
             ]
         };
 
@@ -548,7 +550,8 @@ namespace RegexerV2
         {
             Name = TokenName.MultiLine,
             Contents = [
-                new Whitespace{ Type = WhitespaceType.START_OF_LINE },
+                new Or{ Contents = [new Anchor(AnchorType.START_OF_PATTERN), CrlfNewLineSymbol, LfNewLineSymbol] },
+                new Whitespace{ NoLineBreaks = true },
                 new FreeText(FreeTextType.SINGLE_LINE_PRE_PATTERN_TEXT, OpenerSymbol){ Name = TokenName.FreeText, CanBeEmpty = true },
                 OpenerSymbol,
                 LabelBeforeDemarcate,
@@ -566,7 +569,8 @@ namespace RegexerV2
                 }),
                 CloserSymbol,
                 new FreeText(FreeTextType.SINGLE_LINE_PRE_PATTERN_TEXT, CrlfNewLineSymbol, LfNewLineSymbol){ Name = TokenName.FreeText, CanBeEmpty = true },
-                new Whitespace{ Type = WhitespaceType.END_OF_LINE }
+                new Whitespace{ NoLineBreaks = true },
+                new Anchor(AnchorType.END_OF_LINE)
             ]
         };
 
@@ -679,7 +683,6 @@ namespace RegexerV2
             PRE_PATTERN_TEXT, SINGLE_LINE_PRE_PATTERN_TEXT, LABEL, PLAIN_TEXT, DIGITS, EXPRESSION_WITH_IC, EXPRESSION_WITH_ICJD, EXPRESSION_WITH_ICJDM
         }
         public enum StructureQuantifier { ZERO_OR_ONE, ZERO_OR_MORE, ONE_OR_MORE }
-        public enum WhitespaceType { NONE, START_OF_LINE, END_OF_LINE }
         public enum AnchorType { START_OF_PATTERN, END_OF_PATTERN, START_OF_LINE, END_OF_LINE }
 
         public class Structure
@@ -734,13 +737,8 @@ namespace RegexerV2
         }
         public class Whitespace : Structure
         {
-            public WhitespaceType Type { get; set; }
-            public override string ToString() => Type switch
-            {
-                WhitespaceType.START_OF_LINE => "start of line",
-                WhitespaceType.END_OF_LINE => "end of line",
-                _ => "whitespace"
-            };
+            public bool NoLineBreaks { get; set; }
+            public override string ToString() => "whitespace";
         }
         public class And : Structure
         {

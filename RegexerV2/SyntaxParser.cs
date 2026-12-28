@@ -193,35 +193,19 @@ namespace RegexerV2
                 case Whitespace whitespace:
                     {
                         var pos = index;
-                        if (whitespace.Type == WhitespaceType.START_OF_LINE)
-                        {
-                            if(pos >= end - 1) return (null, []);
-                            if (input[pos] == '\n') pos++;
-                            else if (input[pos] == '\r' && input[pos + 1] == '\n') pos += 2;
-                            else if (pos != start) return (null, []);
-                        }
                         while (pos < end)
                         {
                             var currentChar = input[pos];
-                            if (currentChar == '\n')
-                            {
-                                if (whitespace.Type != WhitespaceType.NONE) break;
-                                pos++;
-                                continue;
-                            }
-                            if (currentChar == '\r' && pos < end - 1 && input[pos + 1] == '\n')
-                            {
-                                if (whitespace.Type != WhitespaceType.NONE) break;
-                                pos += 2;
-                                continue;
-                            }
 
-                            if (!char.IsWhiteSpace(currentChar))
+                            if (whitespace.NoLineBreaks && (currentChar == '\n' || (currentChar == '\r' && pos < end - 1 && input[pos + 1] == '\n')))
                             {
-                                if (whitespace.Type == WhitespaceType.END_OF_LINE) return (null, []);
                                 break;
                             }
+
+                            if (!char.IsWhiteSpace(currentChar)) break;
+
                             pos++;
+
                         }
 
                         var suggestions = pos == end ? [new SuggestionToken(whitespace)] : new List<SuggestionToken>();

@@ -1076,10 +1076,14 @@ namespace RegexerV2
             //Basically: $"(?:{precedingSpace}{singleLineStructure}(?:{NewLineWithPrefixSpace()}{precedingSpace}{singleLineStructure})quantifierInner)quantifierOuter";
             //Or with preceding new line: $"(?:{NewLineWithPrefixSpace()}{precedingSpace}{singleLineStructure})quantifierOuter";
             var elements = multiLineToken.Children;
+            var hasPrecedingNewLine = elements[0].Name == TokenName.NewLine;
+            var indexOffset = hasPrecedingNewLine ? 1 : 0;
+            var precedingSpace = pattern.AsSpan(elements[indexOffset].Index, elements[indexOffset].Length);
             string? label = null;
-            if (elements[2].Name == TokenName.Label)
+            if (elements[indexOffset + 2].Name == TokenName.Label)
             {
-                label = pattern.Substring(elements[2].Index, elements[2].Length);
+                label = pattern.Substring(elements[indexOffset + 2].Index, elements[indexOffset + 2].Length);
+                indexOffset += 2;
                 if (patternMap.ContainsKey(label))
                 {
                     patternBuilder.Append($"\\k<{label}>");
@@ -1087,9 +1091,6 @@ namespace RegexerV2
                 }
                 patternMap.Add(label, new PatternData(label));
             }
-            var spaceStartIndexOffset = pattern[elements[0].Index] == '\r' && pattern[elements[0].Index + 1] == '\n' ? 2 : 0;
-            var precedingSpace = pattern.AsSpan(elements[0].Index + spaceStartIndexOffset, elements[0].Length - spaceStartIndexOffset);
-            var hasPrecedingNewLine = spaceStartIndexOffset != 0;
 
             patternBuilder.Append("(?:");
             if (!hasPrecedingNewLine) patternBuilder.Append(@"(?<=(?:^|\n))"); //See MultiLineGreedy Test
@@ -1101,7 +1102,7 @@ namespace RegexerV2
             var quantifier = "*".AsSpan();
             var quantifierInner = "*?".AsSpan();
             var quantifierOuter = hasPrecedingNewLine ? "+?" : ReadOnlySpan<char>.Empty;
-            var extrasIndex = label != null ? 6 : 4;
+            var extrasIndex = indexOffset + 4;
             if (elements.Count - 2 > extrasIndex)
             {
                 if (elements[extrasIndex].Name is TokenName.Quantifier or TokenName.ExactAmountQuantifier)
@@ -1137,7 +1138,10 @@ namespace RegexerV2
         private int ProcessReplaceMultiLineToken(string pattern, ComplexToken multiLineToken, MatchCaptureData matchCaptureData, List<IndividualMatch> outputIndieMatches, int outputOffset)
         {
             var children = multiLineToken.Children;
-            var label = pattern.Substring(children[3].Index, children[3].Length);
+            var hasPrecedingNewLine = children[0].Name == TokenName.NewLine;
+            var indexOffset = hasPrecedingNewLine ? 1 : 0;
+            var precedingSpace = pattern.AsSpan(children[indexOffset].Index, children[indexOffset].Length);
+            var label = pattern.Substring(children[indexOffset + 3].Index, children[indexOffset + 3].Length);
             if (!patternMap.TryGetValue(label, out var patternData))
             {
                 patternBuilder.Append(pattern.AsSpan(multiLineToken.Index, multiLineToken.Length)); //Use the pattern text as is
@@ -1151,23 +1155,20 @@ namespace RegexerV2
             if (n.DidNotExist) outputIndieMatches.Insert(n.Index, new IndividualMatch(label, outputCaptures));
             else outputCaptures = outputIndieMatches[n.Index].Captures;
 
-            const int sortIndex = 6;
-            var singleLineIndex = 7;
+            var sortIndex = indexOffset + 6;
+            var singleLineIndex = indexOffset + 7;
             int[] order = [.. Enumerable.Range(0, lineCaptures.Count)];
             if (children.Count > sortIndex && children[sortIndex].Name == TokenName.MatchMultipleReorder)
             {
-                singleLineIndex = 8;
+                singleLineIndex = indexOffset + 8;
                 GetMatchMultipleOrderIndices((ComplexToken)children[sortIndex], matchCaptureData, label, lineCaptures, ref order);
             }
-
-            var spaceStartIndexOffset = pattern[children[0].Index] == '\r' && pattern[children[0].Index + 1] == '\n' ? 2 : 0;
-            var precedingSpace = pattern.AsSpan(children[0].Index + spaceStartIndexOffset, children[0].Length - spaceStartIndexOffset);
 
             var totalLength = 0;
             foreach (var s in order)
             {
                 var whiteSpaceLength = 0;
-                if (s != order[0] || spaceStartIndexOffset > 0)
+                if (s != order[0] || hasPrecedingNewLine)
                 {
                     patternBuilder.Append("\r\n").Append(matchCaptureData.Match.Groups[PrefixSpaceLabel].Value);
                     whiteSpaceLength += 2 + matchCaptureData.Match.Groups[PrefixSpaceLabel].Length;
@@ -1176,7 +1177,7 @@ namespace RegexerV2
                 whiteSpaceLength += precedingSpace.Length;
                 var outputMatchData = new MatchData(totalLength + multiLineToken.Index + whiteSpaceLength + outputOffset, 0, string.Empty);
                 outputCaptures.Add(outputMatchData);
-                outputMatchData.Length += ProcessReplaceFreeText(pattern, (FreeTextToken)children[1], matchCaptureData.Match);
+                outputMatchData.Length += ProcessReplaceFreeText(pattern, (FreeTextToken)children[indexOffset + 1], matchCaptureData.Match);
 
                 if (children.Count - 3 > singleLineIndex)
                 {
