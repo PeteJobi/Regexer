@@ -574,26 +574,26 @@ namespace RegexerV2
         {
             Contents =
             [
-                new Anchor(AnchorType.START_OF_PATTERN, new And
+                new And
                 {
                     Name = TokenName.KeyPattern,
-                    Contents =
-                    [
+                    Contents = [
+                        new Anchor(AnchorType.START_OF_PATTERN),
                         OpenerSymbol,
                         new Symbol("^"),
                         CloserSymbol
                     ]
-                }),
-                new Anchor(AnchorType.END_OF_PATTERN, new And
+                },
+                new And
                 {
                     Name = TokenName.KeyPattern,
-                    Contents =
-                    [
+                    Contents = [
                         OpenerSymbol,
                         new Symbol("$"),
-                        CloserSymbol
+                        CloserSymbol,
+                        new Anchor(AnchorType.END_OF_PATTERN)
                     ]
-                })
+                }
             ]
         });
 
@@ -680,7 +680,7 @@ namespace RegexerV2
         }
         public enum StructureQuantifier { ZERO_OR_ONE, ZERO_OR_MORE, ONE_OR_MORE }
         public enum WhitespaceType { NONE, START_OF_LINE, END_OF_LINE }
-        public enum AnchorType { START_OF_PATTERN, END_OF_PATTERN }
+        public enum AnchorType { START_OF_PATTERN, END_OF_PATTERN, START_OF_LINE, END_OF_LINE }
 
         public class Structure
         {
@@ -747,14 +747,15 @@ namespace RegexerV2
             public required Structure[] Contents { get; set; }
             public override string ToString() => Name == TokenName.SingleLineStructure ? nameof(SingleLineStructures) : string.Join<Structure>(", ", Contents);
         }
-        public class Anchor(AnchorType type, Structure content) : Structure
+        public class Anchor(AnchorType type) : Structure
         {
             public AnchorType Type { get; set; } = type;
-            public Structure Content { get; set; } = content;
             public override string ToString() => Type switch
             {
-                AnchorType.START_OF_PATTERN => $"^({Content})",
-                AnchorType.END_OF_PATTERN => $"({Content})$",
+                AnchorType.START_OF_PATTERN => "^^",
+                AnchorType.END_OF_PATTERN => "$$",
+                AnchorType.START_OF_LINE => "^",
+                AnchorType.END_OF_LINE => "$",
                 _ => throw new ArgumentOutOfRangeException()
             };
         }

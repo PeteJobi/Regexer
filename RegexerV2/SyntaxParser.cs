@@ -243,14 +243,25 @@ namespace RegexerV2
                         switch (anchor.Type)
                         {
                             case AnchorType.START_OF_PATTERN:
-                                return index != start ? (null, []) : ParsePatternWithSuggestions(input, start, end, index, [anchor.Content], 0, withSuggestions);
+                                if (index != start) return (null, []);
+                                return si < structure.Length - 1 ? ParsePatternWithSuggestions(input, start, end, index, structure, si + 1, withSuggestions) : ([], []);
                             case AnchorType.END_OF_PATTERN:
-                                var token = ParsePatternWithSuggestions(input, start, end, index, [anchor.Content], 0, withSuggestions);
-                                var tokenLength = token.AlreadyTyped?.Sum(t => t.Length) ?? 0;
-                                return token with
+                                if (index != end) return (null, []);
+                                //si should always be the last structure in the pattern, but just in case, continue parsing the rest of the pattern
+                                return si < structure.Length - 1 ? ParsePatternWithSuggestions(input, start, end, index, structure, si + 1, withSuggestions) : ([], []);
+                            case AnchorType.START_OF_LINE:
+                                if (index == start || (index < end && (input[index] == '\n' || (input[index] == '\r' && index < end - 1 && input[index + 1] == '\n'))))
+                                    return si < structure.Length - 1 ? ParsePatternWithSuggestions(input, start, end, index, structure, si + 1, withSuggestions) : ([], []);
+                                return (null, []);
+                            case AnchorType.END_OF_LINE:
+                                if (index == end || (index < end && (input[index] == '\n' || (input[index] == '\r' && index < end - 1 && input[index + 1] == '\n'))))
                                 {
-                                    AlreadyTyped = index + tokenLength != end ? null : token.AlreadyTyped
-                                };
+                                    var (alreadyTyped, suggestions) = 
+                                        si < structure.Length - 1 ? ParsePatternWithSuggestions(input, start, end, index, structure, si + 1, withSuggestions) : ([], []);
+                                    if(index == end) suggestions.Add(new SuggestionToken(anchor));
+                                    return (alreadyTyped, suggestions);
+                                }
+                                return (null, []);
                             default:
                                 throw new ArgumentOutOfRangeException();
                         }
