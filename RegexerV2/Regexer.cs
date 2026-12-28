@@ -14,6 +14,7 @@ namespace RegexerV2
         private TimeSpan regexTimeout = Regex.InfiniteMatchTimeout;
         private bool hasNewLine, hasMl, hasSol;
         private const string PrefixSpaceLabel = "__space__";
+        private string inputLineEnding = Environment.NewLine;
         private readonly StringBuilder patternBuilder = new();
         private readonly Dictionary<string, PatternData> patternMap = new();
         public static readonly RegexerResult CancelledResult = new("Cancelled");
@@ -46,6 +47,8 @@ namespace RegexerV2
             patternMap.Clear();
             matchIndicesMap.Clear();
             hasNewLine = hasMl = hasSol = false;
+            var lineEndingMatch = Regex.Match(input, @"\r\n|\n");
+            inputLineEnding = lineEndingMatch.Success ? lineEndingMatch.Value : Environment.NewLine;
 
             ProcessFindFullStructure(find, patternStructure);
             if (hasNewLine || hasMl) patternBuilder.Insert(0, $@"(?<{PrefixSpaceLabel}>[^\S\r\n]*)".AsSpan());
@@ -208,13 +211,14 @@ namespace RegexerV2
                 }
 
                 var c = pattern[i];
-                if(c == '\r' && i < pattern.Length - 1 && pattern[i + 1] == '\n')
+                if(c == '\n' || (c == '\r' && i < pattern.Length - 1 && pattern[i + 1] == '\n'))
                 {
                     hasNewLine = true;
                     AppendWhiteSpaceIfAny();
-                    patternBuilder.Append(NewLineWithPrefixSpace());
-                    i++; //skip \n
-                } else if(char.IsWhiteSpace(c))
+                    patternBuilder.Append(NewLineWithPrefixSpace);
+                    if (c == '\r') i++; //skip \n
+                } 
+                else if(char.IsWhiteSpace(c))
                 {
                     spaceBuilder.Append(c);
                 }
@@ -274,16 +278,17 @@ namespace RegexerV2
                 }
 
                 var c = pattern[i];
-                if(c == '\r' && i < pattern.Length - 1 && pattern[i + 1] == '\n')
+                if(c == '\n' || (c == '\r' && i < pattern.Length - 1 && pattern[i + 1] == '\n'))
                 {
-                    patternBuilder.Append("\r\n");
+                    patternBuilder.Append(inputLineEnding);
                     if(hasNewLine || hasMl)
                     {
                         patternBuilder.Append(match.Groups[PrefixSpaceLabel].Value);
                         prefixSpaceCount += match.Groups[PrefixSpaceLabel].Length;
                     }
-                    i++; //skip \n
-                } else
+                    if(c == '\r') i++; //skip \n
+                } 
+                else
                 {
                     patternBuilder.Append(c);
                 }
@@ -308,7 +313,8 @@ namespace RegexerV2
             }
         }
 
-        private ReadOnlySpan<char> NewLineWithPrefixSpace() => $"\r\n\\k<{PrefixSpaceLabel}>".AsSpan();
+        private const string NewLineWithPrefixSpace = $"\r?\n\\k<{PrefixSpaceLabel}>";
+        private static string NewLineLabelWithPrefixSpace(string lineBreakLabel) => $"(?<{lineBreakLabel}>\r?\n)\\k<{PrefixSpaceLabel}>";
 
         private void ProcessFindKeyPattern(string pattern, ComplexToken keyPatternToken)
         {
@@ -319,7 +325,7 @@ namespace RegexerV2
                     hasSol = true;
                     return;
                 case "$":
-                    patternBuilder.Append(@"(?=($|\r))");
+                    patternBuilder.Append(@"(?=($|\r?\n))");
                     return;
             }
         }
@@ -1095,7 +1101,7 @@ namespace RegexerV2
             patternBuilder.Append("(?:");
             if (!hasPrecedingNewLine) patternBuilder.Append(@"(?<=(?:^|\n))"); //See MultiLineGreedy Test
             var singleLineStructureStartIndex = patternBuilder.Length;
-            if (hasPrecedingNewLine) patternBuilder.Append(NewLineWithPrefixSpace()); //At start of pattern, no need to match a new line before the first line
+            if (hasPrecedingNewLine) patternBuilder.Append(NewLineWithPrefixSpace); //At start of pattern, no need to match a new line before the first line
             patternBuilder.Append(precedingSpace);
             if (label != null) patternBuilder.Append($"(?<{label}>");
             var restriction = @"[^\r\n]".AsSpan();
@@ -1122,11 +1128,11 @@ namespace RegexerV2
             }
             else patternBuilder.Append($"{restriction}{quantifier}");
             if (label != null) patternBuilder.Append(')');
-            patternBuilder.Append(@"(?=\r|$)"); //Every line must reach the end of its line, even if the line pattern ends with a lazy capture
+            patternBuilder.Append(@"(?=\r?\n|$)"); //Every line must reach the end of its line, even if the line pattern ends with a lazy capture
             var singleLineStructureLength = patternBuilder.Length - singleLineStructureStartIndex;
             if (!hasPrecedingNewLine)
             {
-                patternBuilder.Append("(?:").Append(NewLineWithPrefixSpace());
+                patternBuilder.Append("(?:").Append(NewLineWithPrefixSpace);
                 patternBuilder.Append(patternBuilder, singleLineStructureStartIndex, singleLineStructureLength);
                 patternBuilder.Append($"){quantifierInner}");
             }
@@ -1170,8 +1176,8 @@ namespace RegexerV2
                 var whiteSpaceLength = 0;
                 if (s != order[0] || hasPrecedingNewLine)
                 {
-                    patternBuilder.Append("\r\n").Append(matchCaptureData.Match.Groups[PrefixSpaceLabel].Value);
-                    whiteSpaceLength += 2 + matchCaptureData.Match.Groups[PrefixSpaceLabel].Length;
+                    patternBuilder.Append(inputLineEnding).Append(matchCaptureData.Match.Groups[PrefixSpaceLabel].Value);
+                    whiteSpaceLength += inputLineEnding.Length + matchCaptureData.Match.Groups[PrefixSpaceLabel].Length;
                 }
                 patternBuilder.Append(precedingSpace);
                 whiteSpaceLength += precedingSpace.Length;
