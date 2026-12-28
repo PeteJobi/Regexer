@@ -196,12 +196,19 @@ namespace RegexerV2
                         if (whitespace.Type == WhitespaceType.START_OF_LINE)
                         {
                             if(pos >= end - 1) return (null, []);
-                            if (input[pos] == '\r' && input[pos + 1] == '\n') pos += 2;
+                            if (input[pos] == '\n') pos++;
+                            else if (input[pos] == '\r' && input[pos + 1] == '\n') pos += 2;
                             else if (pos != start) return (null, []);
                         }
                         while (pos < end)
                         {
                             var currentChar = input[pos];
+                            if (currentChar == '\n')
+                            {
+                                if (whitespace.Type != WhitespaceType.NONE) break;
+                                pos++;
+                                continue;
+                            }
                             if (currentChar == '\r' && pos < end - 1 && input[pos + 1] == '\n')
                             {
                                 if (whitespace.Type != WhitespaceType.NONE) break;

@@ -18,7 +18,8 @@ namespace RegexerV2
         private static readonly Symbol StartGroupSymbol = new("(");
         private static readonly Symbol OrGroupDemarcateSymbol = new("||");
         private static readonly Symbol EndGroupSymbol = new(")");
-        private static readonly Symbol NewLineSymbol = new("\r\n");
+        private static readonly Symbol CrlfNewLineSymbol = new("\r\n") { Name = TokenName.NewLine };
+        private static readonly Symbol LfNewLineSymbol = new("\n") { Name = TokenName.NewLine };
         private static readonly Vary ZeroOrOneAnyPatterns = new(StructureQuantifier.ZERO_OR_ONE, AnyPattern){ ReturnNullIfNull = true };
         private static readonly Vary ZeroOrOneAnyPatternsReplace = new(StructureQuantifier.ZERO_OR_ONE, AnyPatternReplace){ ReturnNullIfNull = true };
         private static readonly FreeText LabelBeforeDemarcate = new(FreeTextType.LABEL, DemarcateAfterLabelSymbol) { Name = TokenName.Label };
@@ -564,7 +565,7 @@ namespace RegexerV2
                     ]
                 }),
                 CloserSymbol,
-                new FreeText(FreeTextType.SINGLE_LINE_PRE_PATTERN_TEXT, NewLineSymbol){ Name = TokenName.FreeText, CanBeEmpty = true },
+                new FreeText(FreeTextType.SINGLE_LINE_PRE_PATTERN_TEXT, CrlfNewLineSymbol, LfNewLineSymbol){ Name = TokenName.FreeText, CanBeEmpty = true },
                 new Whitespace{ Type = WhitespaceType.END_OF_LINE }
             ]
         };
@@ -608,7 +609,7 @@ namespace RegexerV2
                 {
                     Contents =
                     [
-                        new FreeText(FreeTextType.PRE_PATTERN_TEXT, OpenerSymbol, NewLineSymbol){ Name = TokenName.FreeText, CanBeEmpty = true },
+                        new FreeText(FreeTextType.PRE_PATTERN_TEXT, OpenerSymbol, CrlfNewLineSymbol, LfNewLineSymbol){ Name = TokenName.FreeText, CanBeEmpty = true },
                         ZeroOrOneAnyPatterns
                     ]
                 }
@@ -623,7 +624,7 @@ namespace RegexerV2
                 {
                     Contents =
                     [
-                        new FreeText(FreeTextType.PRE_PATTERN_TEXT, OpenerSymbol, NewLineSymbol){ Name = TokenName.FreeText, CanBeEmpty = true },
+                        new FreeText(FreeTextType.PRE_PATTERN_TEXT, OpenerSymbol, CrlfNewLineSymbol, LfNewLineSymbol){ Name = TokenName.FreeText, CanBeEmpty = true },
                         ZeroOrOneAnyPatternsReplace
                     ]
                 }
@@ -766,7 +767,7 @@ namespace RegexerV2
         public enum TokenName
         {
             None, FreeText, PlainText, Pattern, KeyPattern, Label, RestrictionQuantifierNewLine, ExactAmountQuantifier, MaxAmountQuantifier, Optional, Symbol, Modifier, MultiLine, Unordered, UnorderedGroup, Opener, Closer, Demarcate, Demarcate2,
-            Demarcate3, SingleLineStructure, MatchMultiple, MatchMultipleReplace, MatchMultipleReorder, MatchMultipleSortByCapture, MatchMultipleMatch, MultiLineReplace, MultiLineMatch, Duplicate, DuplicateSeparator, Capitalize, Evaluate,
+            Demarcate3, NewLine, SingleLineStructure, MatchMultiple, MatchMultipleReplace, MatchMultipleReorder, MatchMultipleSortByCapture, MatchMultipleMatch, MultiLineReplace, MultiLineMatch, Duplicate, DuplicateSeparator, Capitalize, Evaluate,
             DemarcateAfterLabel, Quantifier, StartMiddleEnd, StartIntervalEnd, Indices, Addition, Composite
         }
         public class Token
