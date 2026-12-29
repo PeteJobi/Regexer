@@ -23,14 +23,14 @@ namespace RegexerVsix
             ApplyTheme();
             VSColorTheme.ThemeChanged += OnThemeChanged;
             ThreadHelper.ThrowIfNotOnUIThread();
-            control.IgnoreCasing = SearchOptions.Get(nameof(control.IgnoreCasing));
-            control.ExactWhitespace = SearchOptions.Get(nameof(control.ExactWhitespace));
+            control.IgnoreCasing = Settings.Get(nameof(control.IgnoreCasing), false);
+            control.ExactWhitespace = Settings.Get(nameof(control.ExactWhitespace), false);
             search = new LiveSearch(() => (control.FindPattern, control.IgnoreCasing, control.ExactWhitespace), control.SetStatus);
             control.OptionsChanged += (_, _) =>
             {
                 ThreadHelper.ThrowIfNotOnUIThread();
-                SearchOptions.Set(nameof(control.IgnoreCasing), control.IgnoreCasing);
-                SearchOptions.Set(nameof(control.ExactWhitespace), control.ExactWhitespace);
+                Settings.Set(nameof(control.IgnoreCasing), control.IgnoreCasing);
+                Settings.Set(nameof(control.ExactWhitespace), control.ExactWhitespace);
                 search.SearchSoon();
             };
             control.FindPatternChanged += (_, _) => search.SearchSoon();
@@ -38,6 +38,7 @@ namespace RegexerVsix
             control.FindNextClicked += (_, _) => Run(() => search.SelectAsync(true));
             control.ReplaceClicked += (_, _) => Run(() => search.ReplaceAsync(control.ReplacePattern));
             control.ReplaceAllClicked += (_, _) => Run(() => search.ReplaceAllAsync(control.ReplacePattern));
+            _ = new Templates(control); //The control's events keep it alive
             //The document is only highlighted while this window is showing
             host.IsVisibleChanged += (_, _) =>
             {

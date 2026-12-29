@@ -11,12 +11,24 @@ namespace RegexerVsix
         private readonly FastColoredTextBox findTextBox, replaceTextBox;
         private readonly PatternTextBoxes patternTextBoxes;
         private readonly Button findPreviousButton, findNextButton, replaceButton, replaceAllButton;
+        private readonly ComboBox templateList = new()
+        {
+            Name = "Templates", AccessibleName = "Templates", DropDownStyle = ComboBoxStyle.DropDownList, Anchor = AnchorStyles.Left | AnchorStyles.Right
+        };
+        private readonly Button saveTemplateButton, deleteTemplateButton, templatesFolderButton;
+        private readonly ToolTip toolTip = new();
         private readonly CheckBox ignoreCasingCheckBox, exactWhitespaceCheckBox;
         private readonly Label statusLabel = new() { Name = "Status", AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(3, 3, 3, 6) };
 
         public event EventHandler? FindPatternChanged;
         /// <summary>Only for changes by the user.</summary>
         public event EventHandler? OptionsChanged;
+        public event EventHandler? TemplateListOpening;
+        /// <summary>Only for changes by the user.</summary>
+        public event EventHandler? TemplateChosen;
+        public event EventHandler? SaveTemplateClicked;
+        public event EventHandler? DeleteTemplateClicked;
+        public event EventHandler? TemplatesFolderClicked;
         public event EventHandler? FindPreviousClicked;
         public event EventHandler? FindNextClicked;
         public event EventHandler? ReplaceClicked;
@@ -24,8 +36,28 @@ namespace RegexerVsix
 
         public RegexerControl()
         {
-            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 7 };
+            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 9 };
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+
+            templateList.DropDown += (_, _) => TemplateListOpening?.Invoke(this, EventArgs.Empty);
+            templateList.SelectionChangeCommitted += (_, _) => TemplateChosen?.Invoke(this, EventArgs.Empty);
+            templateList.SelectedIndexChanged += (_, _) => UpdateDeleteButton();
+            saveTemplateButton = CreateButton("Save...", () => SaveTemplateClicked?.Invoke(this, EventArgs.Empty));
+            deleteTemplateButton = CreateButton("Delete", () => DeleteTemplateClicked?.Invoke(this, EventArgs.Empty));
+            templatesFolderButton = CreateButton("Folder...", () => TemplatesFolderClicked?.Invoke(this, EventArgs.Empty));
+            var templates = new TableLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1, Margin = Padding.Empty };
+            templates.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            for (var i = 0; i < 3; i++) templates.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            templates.Controls.Add(templateList);
+            templates.Controls.Add(saveTemplateButton);
+            templates.Controls.Add(deleteTemplateButton);
+            templates.Controls.Add(templatesFolderButton);
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            layout.Controls.Add(new Label { Text = "Templates", AutoSize = true, Margin = new Padding(3, 6, 3, 0) });
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            layout.Controls.Add(templates);
+            UpdateDeleteButton();
+
             findTextBox = AddPatternTextBox(layout, "Find");
             replaceTextBox = AddPatternTextBox(layout, "Replace");
             patternTextBoxes = new PatternTextBoxes(findTextBox, replaceTextBox);
@@ -57,6 +89,35 @@ namespace RegexerVsix
         public string FindPattern => findTextBox.Text;
         public string ReplacePattern => replaceTextBox.Text;
 
+        /// <summary>Fills in both boxes. The user can undo it in each box.</summary>
+        public void SetPatterns(string find, string replace)
+        {
+            replaceTextBox.Text = replace;
+            findTextBox.Text = find;
+        }
+
+        /// <summary>The name of the chosen template, or null if there isn't one.</summary>
+        public string? TemplateName
+        {
+            get => templateList.SelectedItem as string;
+            set => templateList.SelectedItem = value;
+        }
+
+        /// <summary>Fills the template list, and keeps the current one if it's still there.</summary>
+        public void SetTemplates(string[] names, string folder)
+        {
+            var current = TemplateName;
+            templateList.BeginUpdate();
+            templateList.Items.Clear();
+            templateList.Items.AddRange(names);
+            TemplateName = current;
+            templateList.EndUpdate();
+            UpdateDeleteButton();
+            toolTip.SetToolTip(templatesFolderButton, "Change the templates folder. It's now " + folder);
+        }
+
+        private void UpdateDeleteButton() => deleteTemplateButton.Enabled = TemplateName != null;
+
         public bool IgnoreCasing
         {
             get => ignoreCasingCheckBox.Checked;
@@ -74,10 +135,9 @@ namespace RegexerVsix
         /// <summary>Prevents another search from starting while one is running.</summary>
         public void SetBusy(bool isBusy) => findPreviousButton.Enabled = findNextButton.Enabled = replaceButton.Enabled = replaceAllButton.Enabled = !isBusy;
 
-        //Flat buttons use the window's theme colours
         private static Button CreateButton(string text, Action onClick)
         {
-            var button = new Button { Name = text, Text = text, AutoSize = true, FlatStyle = FlatStyle.Flat, UseVisualStyleBackColor = false };
+            var button = new ThemedButton { Name = text, Text = text, AutoSize = true };
             button.Click += (_, _) => onClick();
             return button;
         }
