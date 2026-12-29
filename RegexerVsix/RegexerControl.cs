@@ -1,14 +1,15 @@
 using System.Drawing;
 using System.Windows.Forms;
 using FastColoredTextBoxNS;
+using RegexerControls;
 
 namespace RegexerVsix
 {
     /// <summary>The contents of the Regexer window.</summary>
     internal sealed class RegexerControl : UserControl
     {
-        private readonly Dictionary<FastColoredTextBox, AutocompleteMenu> suggestionMenus = [];
         private readonly FastColoredTextBox findTextBox, replaceTextBox;
+        private readonly PatternTextBoxes patternTextBoxes;
         private readonly Button findNextButton, replaceAllButton;
         private readonly Label statusLabel = new() { Name = "Status", AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(3, 3, 3, 6) };
 
@@ -21,6 +22,9 @@ namespace RegexerVsix
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             findTextBox = AddPatternTextBox(layout, "Find");
             replaceTextBox = AddPatternTextBox(layout, "Replace");
+            patternTextBoxes = new PatternTextBoxes(findTextBox, replaceTextBox);
+            findTextBox.TextChanged += (_, _) => patternTextBoxes.HighlightAndSuggest(findTextBox, false);
+            replaceTextBox.TextChanged += (_, _) => patternTextBoxes.HighlightAndSuggest(replaceTextBox, true);
 
             findNextButton = CreateButton("Find next", () => FindNextClicked?.Invoke(this, EventArgs.Empty));
             replaceAllButton = CreateButton("Replace all", () => ReplaceAllClicked?.Invoke(this, EventArgs.Empty));
@@ -51,9 +55,9 @@ namespace RegexerVsix
 
         /// <summary>Gets the pattern text box with the given window handle, or null if it's something else.</summary>
         public FastColoredTextBox? GetPatternTextBox(IntPtr handle) =>
-            FromChildHandle(handle) is FastColoredTextBox textBox && suggestionMenus.ContainsKey(textBox) ? textBox : null;
+            FromChildHandle(handle) is FastColoredTextBox textBox && (textBox == findTextBox || textBox == replaceTextBox) ? textBox : null;
 
-        public bool IsSuggesting(FastColoredTextBox textBox) => suggestionMenus[textBox].Visible;
+        public bool IsSuggesting(FastColoredTextBox textBox) => patternTextBoxes.IsSuggesting(textBox);
 
         private FastColoredTextBox AddPatternTextBox(TableLayoutPanel layout, string name)
         {
@@ -73,27 +77,12 @@ namespace RegexerVsix
             //The text box only has Ctrl+R for redo
             textBox.HotkeysMapping[Keys.Control | Keys.Y] = FCTBAction.Redo;
             textBox.HotkeysMapping[Keys.Control | Keys.Shift | Keys.Z] = FCTBAction.Redo;
-            suggestionMenus.Add(textBox, CreateSuggestionMenu(textBox));
 
             layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
             layout.Controls.Add(new Label { Text = name, AutoSize = true, Margin = new Padding(3, 6, 3, 3) });
             layout.Controls.Add(textBox);
             return textBox;
-        }
-
-        //TODO: Replace with the app's suggestions. These are only for testing the menu's keyboard handling.
-        private static AutocompleteMenu CreateSuggestionMenu(FastColoredTextBox textBox)
-        {
-            var menu = new AutocompleteMenu(textBox) { MinFragmentLength = 1000 }; //Only shows on Ctrl+Space
-            menu.Items.SetAutocompleteItems(new[] { "first", "second", "third" });
-            textBox.KeyDown += (_, args) =>
-            {
-                if (args is not { Control: true, KeyCode: Keys.Space }) return;
-                menu.Show(true);
-                args.Handled = true;
-            };
-            return menu;
         }
     }
 }

@@ -33,6 +33,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\RegexerV2\RegexerV2.csproj" />
+    <ProjectReference Include="..\RegexerControls\RegexerControls.csproj" />
   </ItemGroup>
 
   <ItemGroup>
