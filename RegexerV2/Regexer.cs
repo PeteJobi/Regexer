@@ -14,7 +14,8 @@ namespace RegexerV2
         private TimeSpan regexTimeout = Regex.InfiniteMatchTimeout;
         private bool hasNewLine, hasMl, hasSol;
         private const string PrefixSpaceLabel = "__space__";
-        private string inputLineEnding = Environment.NewLine;
+        private string _fallbackLineEnding = Environment.NewLine;
+        private string outputLineEnding = Environment.NewLine;
         private readonly StringBuilder patternBuilder = new();
         private readonly Dictionary<string, PatternData> patternMap = new();
         public static readonly RegexerResult CancelledResult = new("Cancelled");
@@ -25,6 +26,8 @@ namespace RegexerV2
         public void SetIgnoreCasing(bool ignoreCasing) => _ignoreCasing = ignoreCasing;
 
         public void SetRegexTimeout(TimeSpan timeout) => regexTimeout = timeout;
+
+        public void SetFallbackLineEnding(string lineEnding) => _fallbackLineEnding = lineEnding;
 
         public async Task<RegexerResult> AutoRegexAsync(string input, string find, string replace, CancellationToken cancellationToken)
         {
@@ -47,8 +50,8 @@ namespace RegexerV2
             patternMap.Clear();
             matchIndicesMap.Clear();
             hasNewLine = hasMl = hasSol = false;
-            var lineEndingMatch = Regex.Match(input, @"\r\n|\n");
-            inputLineEnding = lineEndingMatch.Success ? lineEndingMatch.Value : Environment.NewLine;
+            var inputLineEndingMatch = Regex.Match(input, @"\r\n|\n");
+            outputLineEnding = inputLineEndingMatch.Success ? inputLineEndingMatch.Value : _fallbackLineEnding;
 
             ProcessFindFullStructure(find, patternStructure);
             if (hasNewLine || hasMl) patternBuilder.Insert(0, $@"(?<{PrefixSpaceLabel}>[^\S\r\n]*)".AsSpan());
@@ -267,7 +270,7 @@ namespace RegexerV2
         private int ProcessReplaceFreeText(string pattern, Token token, Match match)
         {
             var escapeCount = 0;
-            var prefixSpaceCount = 0;
+            var length = 0;
             var freeTextToken = token as FreeTextToken;
             for (var i = token.Index; i < token.Index + token.Length; i++)
             {
@@ -280,21 +283,23 @@ namespace RegexerV2
                 var c = pattern[i];
                 if(c == '\n' || (c == '\r' && i < pattern.Length - 1 && pattern[i + 1] == '\n'))
                 {
-                    patternBuilder.Append(inputLineEnding);
+                    patternBuilder.Append(outputLineEnding);
+                    length += outputLineEnding.Length;
                     if(hasNewLine || hasMl)
                     {
                         patternBuilder.Append(match.Groups[PrefixSpaceLabel].Value);
-                        prefixSpaceCount += match.Groups[PrefixSpaceLabel].Length;
+                        length += match.Groups[PrefixSpaceLabel].Length;
                     }
                     if(c == '\r') i++; //skip \n
                 } 
                 else
                 {
                     patternBuilder.Append(c);
+                    length++;
                 }
             }
 
-            return token.Length - escapeCount + prefixSpaceCount;
+            return length;
         }
 
         private void ProcessPlainText(string pattern, FreeTextToken freeTextToken)
@@ -309,12 +314,19 @@ namespace RegexerV2
                     continue;
                 }
 
-                patternBuilder.Append(pattern[i]);
+                var c = pattern[i];
+                if (c == '\n' || (c == '\r' && i < pattern.Length - 1 && pattern[i + 1] == '\n'))
+                {
+                    patternBuilder.Append("\r?\n");
+                    if (c == '\r') i++; //skip \n
+                    continue;
+                }
+
+                patternBuilder.Append(c);
             }
         }
 
         private const string NewLineWithPrefixSpace = $"\r?\n\\k<{PrefixSpaceLabel}>";
-        private static string NewLineLabelWithPrefixSpace(string lineBreakLabel) => $"(?<{lineBreakLabel}>\r?\n)\\k<{PrefixSpaceLabel}>";
 
         private void ProcessFindKeyPattern(string pattern, ComplexToken keyPatternToken)
         {
@@ -1150,6 +1162,12 @@ namespace RegexerV2
             var label = pattern.Substring(children[indexOffset + 3].Index, children[indexOffset + 3].Length);
             if (!patternMap.TryGetValue(label, out var patternData))
             {
+                if (hasPrecedingNewLine)
+                {
+                    patternBuilder.Append(outputLineEnding);
+                    patternBuilder.Append(pattern.AsSpan(children[1].Index, multiLineToken.Length - children[0].Length)); //Use the pattern text as is
+                    return multiLineToken.Length - children[0].Length + outputLineEnding.Length;
+                }
                 patternBuilder.Append(pattern.AsSpan(multiLineToken.Index, multiLineToken.Length)); //Use the pattern text as is
                 return multiLineToken.Length;
             }
@@ -1176,8 +1194,8 @@ namespace RegexerV2
                 var whiteSpaceLength = 0;
                 if (s != order[0] || hasPrecedingNewLine)
                 {
-                    patternBuilder.Append(inputLineEnding).Append(matchCaptureData.Match.Groups[PrefixSpaceLabel].Value);
-                    whiteSpaceLength += inputLineEnding.Length + matchCaptureData.Match.Groups[PrefixSpaceLabel].Length;
+                    patternBuilder.Append(outputLineEnding).Append(matchCaptureData.Match.Groups[PrefixSpaceLabel].Value);
+                    whiteSpaceLength += outputLineEnding.Length + matchCaptureData.Match.Groups[PrefixSpaceLabel].Length;
                 }
                 patternBuilder.Append(precedingSpace);
                 whiteSpaceLength += precedingSpace.Length;

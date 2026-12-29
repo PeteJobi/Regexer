@@ -95,9 +95,10 @@ namespace RegexerShared
                                     break;
                                 case SyntaxStructure.TokenName.MultiLine:
                                     //Some of the first and last children are whitespace, which should have no style.
-                                    var patternOffsetFromEnds = isReplacePattern ? 2 : 1;
-                                    var patternEnd = complexToken.Children[patternOffsetFromEnds].Index + complexToken.Children.Skip(patternOffsetFromEnds).SkipLast(patternOffsetFromEnds).Sum(c => c.Length);
-                                    Add(complexToken.Children[patternOffsetFromEnds].Index, patternEnd, HighlightStyle.Base);
+                                    var patternOffsetFromEnd = isReplacePattern ? 2 : 1;
+                                    var patternOffsetFromStart = patternOffsetFromEnd + (complexToken.Children[0].Name == SyntaxStructure.TokenName.NewLine ? 1 : 0);
+                                    var patternEnd = complexToken.Children[patternOffsetFromStart].Index + complexToken.Children.Skip(patternOffsetFromStart).SkipLast(patternOffsetFromEnd).Sum(c => c.Length);
+                                    Add(complexToken.Children[patternOffsetFromStart].Index, patternEnd, HighlightStyle.Base);
                                     break;
                             }
                             Visit(complexToken.Children);
