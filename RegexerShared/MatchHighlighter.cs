@@ -25,7 +25,7 @@ namespace RegexerShared
     {
         /// <summary>Works out the paint plan from the first match pair, as the app does.</summary>
         /// <param name="labelsWithCaptures">From <see cref="PatternHighlightResult.LabelsWithCaptures"/> of the Find pattern.</param>
-        public static MatchPaintPlan CreatePlan(RegexerMatchPair firstMatchPair, IReadOnlySet<string> labelsWithCaptures)
+        public static MatchPaintPlan CreatePlan(RegexerMatchPair firstMatchPair, ISet<string> labelsWithCaptures)
         {
             var plan = new MatchPaintPlan();
             var findMatches = firstMatchPair.InputMatch.IndividualMatches;
@@ -53,7 +53,7 @@ namespace RegexerShared
 
         /// <summary>All spans for Input and Output, in painting order, for when every match is styled at once
         /// (the app styles in batches instead, using <see cref="CreatePlan"/> directly).</summary>
-        public static (List<MatchSpan> Input, List<MatchSpan> Output) GetSpans(RegexerMatchPair[] matchPairs, IReadOnlySet<string> labelsWithCaptures)
+        public static (List<MatchSpan> Input, List<MatchSpan> Output) GetSpans(RegexerMatchPair[] matchPairs, ISet<string> labelsWithCaptures)
         {
             var input = new List<MatchSpan>();
             var output = new List<MatchSpan>();

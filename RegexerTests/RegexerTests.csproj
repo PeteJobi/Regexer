@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net10.0;net48</TargetFrameworks>
+    <LangVersion>14</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
 
@@ -23,6 +24,7 @@
 
   <ItemGroup>
 	<PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.6.0" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <PackageReference Include="xunit" Version="2.4.1" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.4.3">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -37,7 +39,12 @@
   <ItemGroup>
     <ProjectReference Include="..\RegexerV2\RegexerV2.csproj" />
     <ProjectReference Include="..\RegexerShared\RegexerShared.csproj" />
-    <ProjectReference Include="..\Regexer\Regexer.csproj" />
+    <!-- The first version of Regexer is only for modern .NET. -->
+    <ProjectReference Include="..\Regexer\Regexer.csproj" Condition="'$(TargetFramework)' == 'net10.0'" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Compile Include="..\RegexerV2\NetFrameworkPolyfills.cs" Link="NetFrameworkPolyfills.cs" />
   </ItemGroup>
 
 </Project>

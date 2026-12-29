@@ -133,7 +133,7 @@ namespace RegexerDocs
         public required string ExpectedOutput { get; set; }
         public required string ActualOutput { get; init; }
         public required RegexerMatchPair[] Matches { get; init; }
-        public required IReadOnlySet<string> LabelsWithCaptures { get; init; }
+        public required ISet<string> LabelsWithCaptures { get; init; }
         public required string[] Options { get; init; }
 
         private static readonly string[] KnownOptions = ["Exact whitespace", "Ignore Casing"];

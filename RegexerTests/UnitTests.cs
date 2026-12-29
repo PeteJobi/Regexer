@@ -1,6 +1,8 @@
 using Newtonsoft.Json;
 using System.Diagnostics;
+#if NET //The first version of Regexer is only for modern .NET
 using RegexerMatchPairsV1 = Regexer.RegexerMatchPair[];
+#endif
 using RegexerMatchPairsV2 = RegexerV2.RegexerMatchPair[];
 
 namespace RegexerTests
@@ -9,8 +11,10 @@ namespace RegexerTests
     {
         private const string TEST_DATA_FOLDER = "TestData";
         private const string TEST_DATA_FOLDER_V2 = "TestDataV2";
-        private readonly Regexer.Regexer regexer = new();
         private readonly RegexerV2.Regexer regexerV2 = new();
+
+#if NET
+        private readonly Regexer.Regexer regexer = new();
 
         [Theory]
         [MemberData(nameof(TestData), false)]
@@ -27,6 +31,7 @@ namespace RegexerTests
                 Assert.Equal(matches[i], result.Matches![i]);
             }
         }
+#endif
 
         [Theory]
         [MemberData(nameof(TestData), true)]
@@ -61,7 +66,11 @@ namespace RegexerTests
                 if (File.Exists(matchesPath))
                 {
                     var matchesJson = File.ReadAllText(matchesPath);
+#if NET
                     matches = JsonConvert.DeserializeObject(matchesJson, v2 ? typeof(RegexerMatchPairsV2) : typeof(RegexerMatchPairsV1));
+#else
+                    matches = JsonConvert.DeserializeObject(matchesJson, typeof(RegexerMatchPairsV2));
+#endif
                 }
 
                 yield return [Path.GetFileName(testFolder), input, find, replace, output, matches];

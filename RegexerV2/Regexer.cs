@@ -996,6 +996,10 @@ namespace RegexerV2
             return totalLength;
         }
 
+#if NETFRAMEWORK
+        private static IList<Capture> FindCaptures(Scope scope, CaptureCollection all) => FindCaptures(scope, new CaptureList(all));
+#endif
+
         private static IList<Capture> FindCaptures(Scope scope, IList<Capture> all)
         {
             Scope? inner = null;

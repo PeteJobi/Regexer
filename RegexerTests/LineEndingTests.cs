@@ -143,10 +143,10 @@ namespace RegexerTests
         {
             AssertSameData(expected, actual);
             Assert.Equal(expected.IndividualMatches.Select(m => m.Label), actual.IndividualMatches.Select(m => m.Label));
-            foreach (var (expectedMatch, actualMatch) in expected.IndividualMatches.Zip(actual.IndividualMatches))
+            foreach (var (expectedMatch, actualMatch) in expected.IndividualMatches.Zip(actual.IndividualMatches, (e, a) => (e, a)))
             {
                 Assert.Equal(expectedMatch.Captures.Count, actualMatch.Captures.Count);
-                foreach (var (expectedCapture, actualCapture) in expectedMatch.Captures.Zip(actualMatch.Captures))
+                foreach (var (expectedCapture, actualCapture) in expectedMatch.Captures.Zip(actualMatch.Captures, (e, a) => (e, a)))
                     AssertSameData(expectedCapture, actualCapture);
             }
 

@@ -1,13 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <!-- .NET Framework is for the Visual Studio extension. NetFrameworkPolyfills.cs adds what it lacks. -->
+    <TargetFrameworks>net10.0;net48</TargetFrameworks>
+    <LangVersion>14</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\RegexerV2\RegexerV2.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Compile Include="..\RegexerV2\NetFrameworkPolyfills.cs" Link="NetFrameworkPolyfills.cs" />
   </ItemGroup>
 
 </Project>
