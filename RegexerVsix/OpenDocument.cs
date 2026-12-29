@@ -6,7 +6,9 @@ using Microsoft.VisualStudio.Shell.Interop;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.Text.Operations;
+using Microsoft.VisualStudio.Text.Outlining;
 using RegexerV2;
+using SolidColorBrush = System.Windows.Media.SolidColorBrush;
 
 namespace RegexerVsix
 {
@@ -25,18 +27,50 @@ namespace RegexerVsix
             this.components = components;
             buffer = view.TextDataModel.DocumentBuffer;
             snapshot = buffer.CurrentSnapshot;
-            Text = snapshot.GetText();
             LineEnding = view.Options.GetOptionValue(DefaultOptions.NewLineCharacterOptionId);
         }
 
         /// <summary>The text when this object was created.</summary>
-        public string Text { get; }
+        public string Text => snapshot.GetText();
 
         /// <summary>The line ending that Visual Studio uses for new lines in this document.</summary>
         public string LineEnding { get; }
 
         /// <summary>Whether the document was edited or closed after this object was created, which makes the matches' positions wrong.</summary>
         public bool HasChanged => view.IsClosed || buffer.CurrentSnapshot != snapshot;
+
+        public event EventHandler? Edited;
+        public event EventHandler? CursorMoved;
+        public event EventHandler? BackgroundChanged;
+
+        /// <summary>Whether both are for the same tab, even if the text is different.</summary>
+        public bool IsSameAs(OpenDocument? other) => other != null && other.view == view;
+
+        /// <summary>Starts raising the events.</summary>
+        public void StartWatching()
+        {
+            buffer.Changed += OnEdited;
+            view.Selection.SelectionChanged += OnCursorMoved;
+            view.Caret.PositionChanged += OnCursorMoved;
+            view.BackgroundBrushChanged += OnBackgroundChanged;
+        }
+
+        public void StopWatching()
+        {
+            buffer.Changed -= OnEdited;
+            view.Selection.SelectionChanged -= OnCursorMoved;
+            view.Caret.PositionChanged -= OnCursorMoved;
+            view.BackgroundBrushChanged -= OnBackgroundChanged;
+        }
+
+        private void OnEdited(object sender, EventArgs e) => Edited?.Invoke(this, EventArgs.Empty);
+
+        private void OnCursorMoved(object sender, EventArgs e) => CursorMoved?.Invoke(this, EventArgs.Empty);
+
+        private void OnBackgroundChanged(object sender, EventArgs e) => BackgroundChanged?.Invoke(this, EventArgs.Empty);
+
+        //The editor can have a different theme from the rest of Visual Studio, so this looks at the editor itself
+        private bool IsDark => view.Background is SolidColorBrush { Color: var c } && 0.299 * c.R + 0.587 * c.G + 0.114 * c.B < 128;
 
         /// <summary>Gets the document in the current tab, even if a tool window has the focus. Null if it isn't a text document.</summary>
         public static OpenDocument? GetCurrent()
@@ -51,29 +85,48 @@ namespace RegexerVsix
             return view == null ? null : new OpenDocument(view, components);
         }
 
-        /// <summary>Selects the first match after the current selection, starting again from the top if there isn't one.</summary>
+        /// <summary>Highlights these matches instead of the previous ones.</summary>
+        public void Highlight(RegexerMatchPair[] matches) =>
+            MatchTagger.For(buffer).SetMatches(matches.Select(m => new SnapshotSpan(snapshot, m.InputMatch.Index, m.InputMatch.Length)), IsDark);
+
+        /// <summary>Selects the first match after the current selection, or the last one before it. Goes around at the ends of the document.</summary>
         /// <returns>The index of the match.</returns>
-        public int SelectNext(RegexerMatchPair[] matches)
+        public int Select(RegexerMatchPair[] matches, bool forward)
         {
-            var selected = view.BufferGraph.MapDownToBuffer(view.Selection.StreamSelectionSpan.SnapshotSpan, SpanTrackingMode.EdgeInclusive, buffer);
-            var current = selected.Count == 0 ? new Span(0, 0) : selected[0].Span;
-            var index = Array.FindIndex(matches, m => IsAfter(m.InputMatch, current));
-            if (index < 0) index = 0;
+            var selection = GetSelection();
+            var index = forward
+                ? Array.FindIndex(matches, m => m.InputMatch.Index >= selection.End && !IsSelected(m, selection))
+                : Array.FindLastIndex(matches, m => m.InputMatch.Index + m.InputMatch.Length <= selection.Start && !IsSelected(m, selection));
+            if (index < 0) index = forward ? 0 : matches.Length - 1;
 
             var match = new SnapshotSpan(snapshot, matches[index].InputMatch.Index, matches[index].InputMatch.Length);
             var inView = view.BufferGraph.MapUpToBuffer(match, SpanTrackingMode.EdgeInclusive, view.TextBuffer);
             if (inView.Count == 0) return index;
             var span = new SnapshotSpan(inView[0].Start, inView[inView.Count - 1].End);
-            components.GetService<Microsoft.VisualStudio.Text.Outlining.IOutliningManagerService>().GetOutliningManager(view)?.ExpandAll(span, _ => true);
+            components.GetService<IOutliningManagerService>().GetOutliningManager(view)?.ExpandAll(span, _ => true);
             view.Selection.Select(span, false);
             view.Caret.MoveTo(span.End);
             view.ViewScroller.EnsureSpanVisible(span, EnsureSpanVisibleOptions.ShowStart);
             return index;
         }
 
-        //With nothing selected, a match at the cursor counts as the next one, unless it's empty: the last search could have put the cursor there
-        private static bool IsAfter(RegexerMatch match, Span selection) =>
-            match.Index >= selection.End && !(match.Index == selection.Start && match.Length == selection.Length);
+        /// <summary>Gets the index of the match that's selected or has the cursor in it. Null if there isn't one.</summary>
+        public int? IndexAtCursor(RegexerMatchPair[] matches)
+        {
+            var selection = GetSelection();
+            var index = Array.FindIndex(matches, m => IsSelected(m, selection));
+            if (index < 0) index = Array.FindIndex(matches, m => m.InputMatch.Index <= selection.Start && m.InputMatch.Index + m.InputMatch.Length >= selection.End);
+            return index < 0 ? null : index;
+        }
+
+        private static bool IsSelected(RegexerMatchPair match, Span selection) =>
+            match.InputMatch.Index == selection.Start && match.InputMatch.Length == selection.Length;
+
+        private Span GetSelection()
+        {
+            var selected = view.BufferGraph.MapDownToBuffer(view.Selection.StreamSelectionSpan.SnapshotSpan, SpanTrackingMode.EdgeInclusive, buffer);
+            return selected.Count == 0 ? new Span(0, 0) : selected[0].Span;
+        }
 
         /// <summary>Replaces the matches as one undo step.</summary>
         /// <returns>Whether it worked. If not, some of the document can't be edited, and nothing was replaced.</returns>

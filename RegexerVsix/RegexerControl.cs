@@ -10,9 +10,11 @@ namespace RegexerVsix
     {
         private readonly FastColoredTextBox findTextBox, replaceTextBox;
         private readonly PatternTextBoxes patternTextBoxes;
-        private readonly Button findNextButton, replaceAllButton;
+        private readonly Button findPreviousButton, findNextButton, replaceAllButton;
         private readonly Label statusLabel = new() { Name = "Status", AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(3, 3, 3, 6) };
 
+        public event EventHandler? FindPatternChanged;
+        public event EventHandler? FindPreviousClicked;
         public event EventHandler? FindNextClicked;
         public event EventHandler? ReplaceAllClicked;
 
@@ -23,13 +25,18 @@ namespace RegexerVsix
             findTextBox = AddPatternTextBox(layout, "Find");
             replaceTextBox = AddPatternTextBox(layout, "Replace");
             patternTextBoxes = new PatternTextBoxes(findTextBox, replaceTextBox);
-            findTextBox.TextChanged += (_, _) => patternTextBoxes.HighlightAndSuggest(findTextBox, false);
+            findTextBox.TextChanged += (_, _) =>
+            {
+                patternTextBoxes.HighlightAndSuggest(findTextBox, false);
+                FindPatternChanged?.Invoke(this, EventArgs.Empty);
+            };
             replaceTextBox.TextChanged += (_, _) => patternTextBoxes.HighlightAndSuggest(replaceTextBox, true);
 
+            findPreviousButton = CreateButton("Find previous", () => FindPreviousClicked?.Invoke(this, EventArgs.Empty));
             findNextButton = CreateButton("Find next", () => FindNextClicked?.Invoke(this, EventArgs.Empty));
             replaceAllButton = CreateButton("Replace all", () => ReplaceAllClicked?.Invoke(this, EventArgs.Empty));
             var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, Margin = Padding.Empty };
-            buttons.Controls.AddRange([findNextButton, replaceAllButton]);
+            buttons.Controls.AddRange([findPreviousButton, findNextButton, replaceAllButton]);
             layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             layout.Controls.Add(buttons);
@@ -43,7 +50,7 @@ namespace RegexerVsix
         public void SetStatus(string text) => statusLabel.Text = text;
 
         /// <summary>Prevents another search from starting while one is running.</summary>
-        public void SetBusy(bool isBusy) => findNextButton.Enabled = replaceAllButton.Enabled = !isBusy;
+        public void SetBusy(bool isBusy) => findPreviousButton.Enabled = findNextButton.Enabled = replaceAllButton.Enabled = !isBusy;
 
         //Flat buttons use the window's theme colours
         private static Button CreateButton(string text, Action onClick)
