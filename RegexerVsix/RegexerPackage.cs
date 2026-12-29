@@ -20,6 +20,9 @@ namespace RegexerVsix
         private static readonly Guid CommandSet = new("dd5749dc-3402-4eb3-9656-6f5bca80dd7d");
         private const int ShowRegexerWindowCommandId = 0x0100;
 
+        //Before anything uses the engine
+        static RegexerPackage() => LibraryResolver.Register();
+
         protected override async Task InitializeAsync(CancellationToken cancellationToken, IProgress<ServiceProgressData> progress)
         {
             await JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);

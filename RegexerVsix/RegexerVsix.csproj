@@ -32,6 +32,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\RegexerV2\RegexerV2.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Reference Include="System.Design" />
     <Reference Include="FastColoredTextBox">
       <HintPath>..\RegexerUIV2\FastColoredTextBox.dll</HintPath>
@@ -46,5 +50,15 @@
 
   <!-- source.extension.vsixmanifest reads the version from here. -->
   <Target Name="GetInstallationTargetVersion" Outputs="$(InstallationTargetVersion)" />
+
+  <!--
+    By default, libraries that Visual Studio also has are left out of the package. The engine needs newer copies of some than older
+    versions of Visual Studio have, so include them all.
+  -->
+  <Target Name="IncludeAllLibraries" BeforeTargets="GetVsixSourceItems">
+    <ItemGroup>
+      <SuppressFromVsix Remove="@(SuppressFromVsix)" />
+    </ItemGroup>
+  </Target>
 
 </Project>

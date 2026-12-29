@@ -8,14 +8,45 @@ namespace RegexerVsix
     internal sealed class RegexerControl : UserControl
     {
         private readonly Dictionary<FastColoredTextBox, AutocompleteMenu> suggestionMenus = [];
+        private readonly FastColoredTextBox findTextBox, replaceTextBox;
+        private readonly Button findNextButton, replaceAllButton;
+        private readonly Label statusLabel = new() { Name = "Status", AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(3, 3, 3, 6) };
+
+        public event EventHandler? FindNextClicked;
+        public event EventHandler? ReplaceAllClicked;
 
         public RegexerControl()
         {
-            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4 };
+            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6 };
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            AddPatternTextBox(layout, "Find");
-            AddPatternTextBox(layout, "Replace");
+            findTextBox = AddPatternTextBox(layout, "Find");
+            replaceTextBox = AddPatternTextBox(layout, "Replace");
+
+            findNextButton = CreateButton("Find next", () => FindNextClicked?.Invoke(this, EventArgs.Empty));
+            replaceAllButton = CreateButton("Replace all", () => ReplaceAllClicked?.Invoke(this, EventArgs.Empty));
+            var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, Margin = Padding.Empty };
+            buttons.Controls.AddRange([findNextButton, replaceAllButton]);
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            layout.Controls.Add(buttons);
+            layout.Controls.Add(statusLabel);
             Controls.Add(layout);
+        }
+
+        public string FindPattern => findTextBox.Text;
+        public string ReplacePattern => replaceTextBox.Text;
+
+        public void SetStatus(string text) => statusLabel.Text = text;
+
+        /// <summary>Prevents another search from starting while one is running.</summary>
+        public void SetBusy(bool isBusy) => findNextButton.Enabled = replaceAllButton.Enabled = !isBusy;
+
+        //Flat buttons use the window's theme colours
+        private static Button CreateButton(string text, Action onClick)
+        {
+            var button = new Button { Name = text, Text = text, AutoSize = true, FlatStyle = FlatStyle.Flat, UseVisualStyleBackColor = false };
+            button.Click += (_, _) => onClick();
+            return button;
         }
 
         /// <summary>Gets the pattern text box with the given window handle, or null if it's something else.</summary>
@@ -24,7 +55,7 @@ namespace RegexerVsix
 
         public bool IsSuggesting(FastColoredTextBox textBox) => suggestionMenus[textBox].Visible;
 
-        private void AddPatternTextBox(TableLayoutPanel layout, string name)
+        private FastColoredTextBox AddPatternTextBox(TableLayoutPanel layout, string name)
         {
             var textBox = new FastColoredTextBox
             {
@@ -48,6 +79,7 @@ namespace RegexerVsix
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
             layout.Controls.Add(new Label { Text = name, AutoSize = true, Margin = new Padding(3, 6, 3, 3) });
             layout.Controls.Add(textBox);
+            return textBox;
         }
 
         //TODO: Replace with the app's suggestions. These are only for testing the menu's keyboard handling.
