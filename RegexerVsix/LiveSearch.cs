@@ -77,8 +77,39 @@ namespace RegexerVsix
         }
 
         /// <summary>Selects the next or previous match.</summary>
-        /// <returns>A message, if there's nothing to select.</returns>
-        public async Task<string?> SelectAsync(bool forward)
+        /// <returns>A message about the selected match, or about why there isn't one.</returns>
+        public async Task<string> SelectAsync(bool forward)
+        {
+            await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+            return await PrepareAsync() ?? DescribeMatch(result!.Document.Select(result.Matches, forward));
+        }
+
+        /// <summary>
+        /// Replaces the match that's selected or has the cursor in it, and selects the next one.
+        /// If there isn't one, only selects the next one, so that the user can see what will be replaced.
+        /// </summary>
+        /// <returns>A message about it.</returns>
+        public async Task<string> ReplaceAsync(string replace)
+        {
+            await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+            if (await PrepareAsync() is { } problem) return problem;
+            var document = result!.Document;
+            if (document.IndexAtCursor(result.Matches) is not { } index) return DescribeMatch(document.Select(result.Matches, true));
+
+            //The live search doesn't know the replacements. This has to include all the matches, because they can depend on each other.
+            var (matches, error) = await FindAsync(document, result.Pattern, replace, ButtonTimeout, CancellationToken.None);
+            if (error != null) return error;
+            if (document.HasChanged || index >= matches.Length) return DocumentChanged;
+            if (!document.Replace(matches[index])) return CantEdit;
+            await SearchAsync(ButtonTimeout, false);
+            if (!IsUpToDate() || result!.Error != null) return "Replaced";
+            if (result.Matches.Length == 0) return "Replaced. There are no more matches.";
+            return "Replaced. Next: " + DescribeMatch(result.Document.Select(result.Matches, true));
+        }
+
+        /// <summary>Makes sure that there's an up-to-date result with matches.</summary>
+        /// <returns>A message, if there isn't one.</returns>
+        private async Task<string?> PrepareAsync()
         {
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
             //A pattern that was too slow while typing gets more time here
@@ -86,9 +117,7 @@ namespace RegexerVsix
             if (getPattern().Length == 0) return "Type something to find first.";
             if (watched == null) return "Open a text document first.";
             if (!IsUpToDate()) return DocumentChanged;
-            if (result!.Matches.Length == 0) return result.Error ?? NoMatches;
-            var index = result.Document.Select(result.Matches, forward);
-            return DescribeMatch(index);
+            return result!.Matches.Length == 0 ? result.Error ?? NoMatches : null;
         }
 
         /// <summary>Replaces all the matches in the current document, and returns a message about it.</summary>
@@ -101,13 +130,14 @@ namespace RegexerVsix
             var (matches, error) = await FindAsync(document, pattern, replace, ButtonTimeout, CancellationToken.None);
             if (matches.Length == 0) return error ?? NoMatches;
             if (document.HasChanged) return DocumentChanged;
-            if (!document.ReplaceAll(matches)) return "Nothing was replaced, because the document can't be edited.";
+            if (!document.ReplaceAll(matches)) return CantEdit;
             await SearchAsync(LiveTimeout, false); //Now, so that a later one doesn't hide the message
             return matches.Length == 1 ? "Replaced 1 match" : $"Replaced {matches.Length} matches";
         }
 
         private const string NoMatches = "No matches found";
         private const string TooSlow = "The search took too long, so it was stopped.";
+        private const string CantEdit = "Nothing was replaced, because the document can't be edited.";
         private const string DocumentChanged = "The document changed during the search. Try again.";
 
         private bool IsUpToDate()

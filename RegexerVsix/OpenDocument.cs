@@ -128,12 +128,30 @@ namespace RegexerVsix
             return selected.Count == 0 ? new Span(0, 0) : selected[0].Span;
         }
 
+        /// <summary>Replaces one match, and puts the cursor after it.</summary>
+        /// <returns>Whether it worked. If not, it can't be edited.</returns>
+        public bool Replace(RegexerMatchPair match)
+        {
+            if (!Replace([match], "Regexer replace")) return false;
+            var end = new SnapshotPoint(buffer.CurrentSnapshot, match.InputMatch.Index + match.OutputMatch.Text.Length);
+            if (view.BufferGraph.MapUpToBuffer(end, PointTrackingMode.Negative, PositionAffinity.Predecessor, view.TextBuffer) is { } inView)
+            {
+                view.Selection.Clear();
+                view.Caret.MoveTo(inView);
+            }
+            return true;
+        }
+
         /// <summary>Replaces the matches as one undo step.</summary>
         /// <returns>Whether it worked. If not, some of the document can't be edited, and nothing was replaced.</returns>
-        public bool ReplaceAll(RegexerMatchPair[] matches)
+        public bool ReplaceAll(RegexerMatchPair[] matches) => Replace(matches, "Regexer replace all");
+
+        private bool Replace(RegexerMatchPair[] matches, string undoName)
         {
             var history = components.GetService<ITextBufferUndoManagerProvider>().GetTextBufferUndoManager(buffer).TextBufferUndoHistory;
-            using var transaction = history.CreateTransaction("Regexer replace all");
+            using var transaction = history.CreateTransaction(undoName);
+            //Makes undo put the cursor and selection back where they were. In files with several languages, the view has its own undo history.
+            if (view.TextBuffer == buffer) components.GetService<IEditorOperationsFactoryService>().GetEditorOperations(view).AddBeforeTextBufferChangePrimitive();
             using var edit = buffer.CreateEdit();
             foreach (var match in matches)
                 if (!edit.Replace(match.InputMatch.Index, match.InputMatch.Length, match.OutputMatch.Text)) return false;

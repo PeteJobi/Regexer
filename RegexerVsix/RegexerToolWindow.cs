@@ -26,7 +26,8 @@ namespace RegexerVsix
             control.FindPatternChanged += (_, _) => search.SearchSoon();
             control.FindPreviousClicked += (_, _) => Run(() => search.SelectAsync(false));
             control.FindNextClicked += (_, _) => Run(() => search.SelectAsync(true));
-            control.ReplaceAllClicked += (_, _) => Run(async () => await search.ReplaceAllAsync(control.ReplacePattern));
+            control.ReplaceClicked += (_, _) => Run(() => search.ReplaceAsync(control.ReplacePattern));
+            control.ReplaceAllClicked += (_, _) => Run(() => search.ReplaceAllAsync(control.ReplacePattern));
             //The document is only highlighted while this window is showing
             host.IsVisibleChanged += (_, _) =>
             {
@@ -37,14 +38,14 @@ namespace RegexerVsix
         }
 
         /// <summary>Runs one of the buttons' actions, and shows the message that it returns.</summary>
-        private void Run(Func<Task<string?>> action) =>
+        private void Run(Func<Task<string>> action) =>
             ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
             {
                 await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
                 control.SetBusy(true);
                 try
                 {
-                    if (await action() is { } message) control.SetStatus(message);
+                    control.SetStatus(await action());
                 }
                 catch (Exception e)
                 {
