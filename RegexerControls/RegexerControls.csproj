@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The parts of the Find and Replace boxes that the app and the Visual Studio extension share. -->
+
+  <PropertyGroup>
+    <TargetFrameworks>net10.0-windows;net48</TargetFrameworks>
+    <LangVersion>14</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RegexerV2\RegexerV2.csproj" />
+    <ProjectReference Include="..\RegexerShared\RegexerShared.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Compile Include="..\RegexerV2\NetFrameworkPolyfills.cs" Link="NetFrameworkPolyfills.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="FastColoredTextBox">
+      <HintPath>..\RegexerUIV2\FastColoredTextBox.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+</Project>

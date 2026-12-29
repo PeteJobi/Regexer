@@ -1,95 +1,20 @@
-﻿using FastColoredTextBoxNS;
-using RegexerUIV2.Properties;
-using System.Collections;
+using System.Resources;
 using static RegexerV2.SyntaxStructure;
 
-namespace RegexerUIV2
+namespace RegexerShared
 {
-    public class Intellisense: IEnumerable<AutocompleteItem>
+    /// <summary>Turns what the parser expects next into the suggestions that are shown while typing a pattern.</summary>
+    public static class PatternSuggestions
     {
-        private readonly bool _isReplace;
-        private readonly FastColoredTextBox _textBox;
-        private readonly AutocompleteMenu _autocompleteMenu;
-        private bool _manuallyTriggered;
-        private IEnumerable<string> _typedLabels;
-        private readonly Func<IEnumerable<string>> _getTypedLabels;
-        private readonly Func<List<SuggestionToken>> _getSuggestionTokens;
-        private readonly Func<bool> _showOnCommand;
-        private bool _shouldRefreshLabelSuggestions;
-        private readonly HashSet<(TokenName, Structure)> _uniqueSuggestionTokens;
-        private readonly List<SuggestionItem> _allSuggestions = [];
+        private static readonly ResourceManager Texts = new("RegexerShared.SuggestionTexts", typeof(PatternSuggestions).Assembly);
 
-        public Intellisense(FastColoredTextBox textBox, AutocompleteMenu autocompleteMenu, bool isReplace,
-            Func<IEnumerable<string>> getTypedLabels, Func<List<SuggestionToken>> getSuggestionTokens, Func<bool> showOnCommand)
+        /// <summary>Gets the suggestions to show for what the parser expects next.</summary>
+        /// <param name="suggestionTokens">From <see cref="RegexerV2.Regexer.Parser.ParsePatternWithSuggestions(string, bool)"/>.</param>
+        /// <param name="getLabels">Gets the names that are used in Find. Only called for Replace patterns, where a name is expected.</param>
+        public static List<SuggestionItem> Get(IEnumerable<SuggestionToken> suggestionTokens, bool isReplace, Func<IEnumerable<string>> getLabels)
         {
-            _textBox = textBox;
-            _isReplace = isReplace;
-            _autocompleteMenu = autocompleteMenu;
-            _getTypedLabels = getTypedLabels;
-            _getSuggestionTokens = getSuggestionTokens;
-            _showOnCommand = showOnCommand;
-            textBox.KeyDown += (sender, args) =>
-            {
-                if (args is not { Control: true, KeyCode: Keys.Space }) return; //If CTRL+SPACE is not pressed, return
-                _manuallyTriggered = true;
-                _autocompleteMenu.Show(true);
-                args.Handled = true;
-            };
-            textBox.LostFocus += (sender, args) => _shouldRefreshLabelSuggestions = true;
-            _shouldRefreshLabelSuggestions = true;
-            autocompleteMenu.Selecting += (sender, args) =>
-            {
-                var intellisenseItem = (IntellisenseItem)args.Item;
-                _autocompleteMenu.Fragment.Start = intellisenseItem.TextInsertionIndex != null 
-                    ? textBox.GetRange(intellisenseItem.TextInsertionIndex.Value, intellisenseItem.TextInsertionIndex.Value).Start 
-                    : _textBox.Selection.Start;
-                _autocompleteMenu.Fragment.End = _textBox.Selection.End;
-            };
-
-            var suggestionTokensComparer = EqualityComparer<(TokenName, Structure)>.Create(
-                equals: (a, b) =>
-                {
-                    if (a.Item1 == b.Item1 && ReferenceEquals(a.Item2, b.Item2)) return true;
-                    //if (a.Item1 is null || b.Item1 is null) return false;
-                    //return CollectionsMarshal.AsSpan(a.Item1).SequenceEqual(CollectionsMarshal.AsSpan(b.Item1))
-                    return a.Item1 == b.Item1 && a.Item2.ToString() == b.Item2.ToString();
-                },
-                getHashCode: token =>
-                {
-                    var hash = new HashCode();
-                    hash.Add(token.Item1.ToString());
-                    hash.Add(token.Item2.ToString());
-                    return hash.ToHashCode();
-                });
-            _uniqueSuggestionTokens = new HashSet<(TokenName, Structure)>(suggestionTokensComparer);
-        }
-
-        public IEnumerator<AutocompleteItem> GetEnumerator()
-        {
-            if (_manuallyTriggered) _manuallyTriggered = false;
-            else if (_showOnCommand())
-            {
-                _manuallyTriggered = false;
-                yield break; //If the suggestionItems are only to be shown on user command, the suggestions won't show unless the user manually triggers it (by pressing CTRL+SPACE)
-            }
-            var suggestionItems = GetSuggestionItems();
-            if(suggestionItems.Count == 0) yield break;
-
-            foreach (var suggestionItem in suggestionItems)
-            {
-                yield return new IntellisenseItem(suggestionItem.Suggestion, suggestionItem.TextToInsert, suggestionItem.TextInsertionIndex, suggestionItem.TipTitle, suggestionItem.TipText);
-            }
-        }
-
-        IEnumerator IEnumerable.GetEnumerator()
-        {
-            return GetEnumerator();
-        }
-
-        private List<SuggestionItem> GetSuggestionItems()
-        {
-            var suggestionTokens = _getSuggestionTokens();
-            _allSuggestions.Clear();
+            var suggestions = new List<SuggestionItem>();
+            var alreadyAdded = new HashSet<(TokenName, string)>();
 
             foreach (var suggestionToken in suggestionTokens)
             {
@@ -100,26 +25,26 @@ namespace RegexerUIV2
                         {
                             case FreeTextType.LABEL:
                                 if (AlreadyAddedP(freeTextToken)) break;
-                                _allSuggestions.Add(new SuggestionItem(TypeTextHere("match label"), string.Empty));
-                                if (!_isReplace) break;
-                                var labelSuggestions = GetLabelSuggestion(suggestionToken.LabelFreeTextEnteredSoFar, suggestionToken.PlacementIndex);
-                                _allSuggestions.AddRange(labelSuggestions);
+                                suggestions.Add(new SuggestionItem(TypeTextHere("match label"), string.Empty));
+                                if (!isReplace) break;
+                                var labelSuggestions = GetLabelSuggestions(suggestionToken.LabelFreeTextEnteredSoFar, suggestionToken.PlacementIndex);
+                                suggestions.AddRange(labelSuggestions);
                                 break;
                             case FreeTextType.DIGITS:
                                 if (AlreadyAdded(suggestionToken.Ancestors, freeTextToken)) break;
                                 switch (suggestionToken.Ancestors[^1])
                                 {
                                     case TokenName.ExactAmountQuantifier:
-                                        _allSuggestions.Add(new SuggestionItem(TypeTextHere("exact or minimum amount"), string.Empty));
+                                        suggestions.Add(new SuggestionItem(TypeTextHere("exact or minimum amount"), string.Empty));
                                         break;
                                     case TokenName.MaxAmountQuantifier:
-                                        _allSuggestions.Add(new SuggestionItem(TypeTextHere("maximum amount"), string.Empty));
+                                        suggestions.Add(new SuggestionItem(TypeTextHere("maximum amount"), string.Empty));
                                         break;
                                     case TokenName.Indices:
-                                        _allSuggestions.Add(new SuggestionItem(TypeTextHere("match number"), string.Empty));
+                                        suggestions.Add(new SuggestionItem(TypeTextHere("match number"), string.Empty));
                                         break;
                                     case TokenName.StartIntervalEnd:
-                                        _allSuggestions.Add(new SuggestionItem(TypeTextHere("number"), string.Empty));
+                                        suggestions.Add(new SuggestionItem(TypeTextHere("number"), string.Empty));
                                         break;
                                     default:
                                         throw new ArgumentOutOfRangeException();
@@ -130,12 +55,12 @@ namespace RegexerUIV2
                                 switch (suggestionToken.Ancestors[^1])
                                 {
                                     case TokenName.Pattern:
-                                        _allSuggestions.Add(new SuggestionItem(TypeTextHere("regex"), string.Empty));
+                                        suggestions.Add(new SuggestionItem(TypeTextHere("regex"), string.Empty));
                                         break;
                                     case TokenName.MatchMultiple:
                                     case TokenName.Duplicate:
                                     case TokenName.DuplicateSeparator:
-                                        _allSuggestions.Add(new SuggestionItem(TypeTextHere("separator"), string.Empty));
+                                        suggestions.Add(new SuggestionItem(TypeTextHere("separator"), string.Empty));
                                         break;
                                     default:
                                         throw new ArgumentOutOfRangeException();
@@ -143,20 +68,20 @@ namespace RegexerUIV2
                                 break;
                             case FreeTextType.EXPRESSION_WITH_IC or FreeTextType.EXPRESSION_WITH_ICJD or FreeTextType.EXPRESSION_WITH_ICJDM:
                                 if (AlreadyAdded(suggestionToken.Ancestors, freeTextToken)) break;
-                                _allSuggestions.Add(new SuggestionItem(TypeTextHere("new number/expression"), string.Empty));
-                                if (freeTextToken.Type == FreeTextType.EXPRESSION_WITH_ICJDM) _allSuggestions.Add(new SuggestionItem("m (Original match value)", "m", GetResource("MatchValueTitle"), GetResource("MatchValueText")));
-                                _allSuggestions.Add(new SuggestionItem("i (Index of match)", "i", GetResource("MatchIndexText"), string.Empty));
-                                _allSuggestions.Add(new SuggestionItem("c (Number of matches)", "c", GetResource("MatchCountText"), string.Empty));
+                                suggestions.Add(new SuggestionItem(TypeTextHere("new number/expression"), string.Empty));
+                                if (freeTextToken.Type == FreeTextType.EXPRESSION_WITH_ICJDM) suggestions.Add(new SuggestionItem("m (Original match value)", "m", GetResource("MatchValueTitle"), GetResource("MatchValueText")));
+                                suggestions.Add(new SuggestionItem("i (Index of match)", "i", GetResource("MatchIndexText"), string.Empty));
+                                suggestions.Add(new SuggestionItem("c (Number of matches)", "c", GetResource("MatchCountText"), string.Empty));
                                 if (freeTextToken.Type is FreeTextType.EXPRESSION_WITH_ICJD or FreeTextType.EXPRESSION_WITH_ICJDM)
                                 {
-                                    _allSuggestions.Add(new SuggestionItem("j (Index of sub-match)", "j", GetResource("SubMatchIndexText"), string.Empty));
-                                    _allSuggestions.Add(new SuggestionItem("d (Number of sub-matches)", "d", GetResource("SubMatchCountText"), string.Empty));
+                                    suggestions.Add(new SuggestionItem("j (Index of sub-match)", "j", GetResource("SubMatchIndexText"), string.Empty));
+                                    suggestions.Add(new SuggestionItem("d (Number of sub-matches)", "d", GetResource("SubMatchCountText"), string.Empty));
                                 }
-                                _allSuggestions.Add(new SuggestionItem("+", "+", GetResource("AdditionText"), string.Empty));
-                                _allSuggestions.Add(new SuggestionItem("-", "-", GetResource("SubtractionText"), string.Empty));
-                                _allSuggestions.Add(new SuggestionItem("*", "*", GetResource("MultiplicationText"), string.Empty));
-                                _allSuggestions.Add(new SuggestionItem("/", "/", GetResource("DivisionText"), string.Empty));
-                                _allSuggestions.Add(new SuggestionItem("%", "%", GetResource("ModuloText"), string.Empty));
+                                suggestions.Add(new SuggestionItem("+", "+", GetResource("AdditionText"), string.Empty));
+                                suggestions.Add(new SuggestionItem("-", "-", GetResource("SubtractionText"), string.Empty));
+                                suggestions.Add(new SuggestionItem("*", "*", GetResource("MultiplicationText"), string.Empty));
+                                suggestions.Add(new SuggestionItem("/", "/", GetResource("DivisionText"), string.Empty));
+                                suggestions.Add(new SuggestionItem("%", "%", GetResource("ModuloText"), string.Empty));
                                 break;
                             case FreeTextType.SINGLE_LINE_PRE_PATTERN_TEXT:
                                 if (AlreadyAdded(suggestionToken.Ancestors, freeTextToken)) break;
@@ -167,17 +92,17 @@ namespace RegexerUIV2
                                     case TokenName.MatchMultipleMatch:
                                     case TokenName.MultiLineMatch:
                                     case TokenName.Optional:
-                                        _allSuggestions.Add(new SuggestionItem(TypeTextHere(_isReplace ? "replacement text" : "line/phrase to match"), string.Empty));
+                                        suggestions.Add(new SuggestionItem(TypeTextHere(isReplace ? "replacement text" : "line/phrase to match"), string.Empty));
                                         break;
                                     case TokenName.MatchMultipleReplace:
                                     case TokenName.MultiLineReplace:
-                                        _allSuggestions.Add(new SuggestionItem(TypeTextHere("replacement text"), string.Empty));
+                                        suggestions.Add(new SuggestionItem(TypeTextHere("replacement text"), string.Empty));
                                         break;
                                     case TokenName.Addition:
-                                        _allSuggestions.Add(new SuggestionItem(TypeTextHere("additional text"), string.Empty));
+                                        suggestions.Add(new SuggestionItem(TypeTextHere("additional text"), string.Empty));
                                         break;
                                     case TokenName.Composite:
-                                        _allSuggestions.Add(new SuggestionItem(TypeTextHere("text/patterns"), string.Empty));
+                                        suggestions.Add(new SuggestionItem(TypeTextHere("text/patterns"), string.Empty));
                                         break;
                                     case TokenName.MultiLine:
                                         //This is 'replace' version of multiline (see MultiLineReplace). No need to suggest that single line text can appear before the multiline
@@ -193,7 +118,7 @@ namespace RegexerUIV2
                         {
                             case AnchorType.END_OF_LINE:
                                 if (AlreadyAdded(suggestionToken.Ancestors, anchor)) break;
-                                _allSuggestions.Add(new SuggestionItem("(Enter new line)", Environment.NewLine, string.Empty, string.Empty));
+                                suggestions.Add(new SuggestionItem("(Enter new line)", Environment.NewLine, string.Empty, string.Empty));
                                 break;
                             //default:
                             //    throw new ArgumentOutOfRangeException();
@@ -207,13 +132,13 @@ namespace RegexerUIV2
                                 break;
                             case TokenName.Closer:
                                 if(AlreadyAddedP(symbol)) break;
-                                _allSuggestions.Add(new SuggestionItem(symbol.Value, symbol.Value, GetResource("CloseTagTitle"), GetResource("CloseTagText")){ TextInsertionIndex = suggestionToken.PlacementIndex });
+                                suggestions.Add(new SuggestionItem(symbol.Value, symbol.Value, GetResource("CloseTagTitle"), GetResource("CloseTagText")){ TextInsertionIndex = suggestionToken.PlacementIndex });
                                 break;
                             case TokenName.DemarcateAfterLabel:
                                 if(AlreadyAddedP(symbol)) break;
                                 if (suggestionToken.Ancestors.Count > 1 && suggestionToken.Ancestors[^2] == TokenName.KeyPattern)
-                                    _allSuggestions.Add(new SuggestionItem("| <Match number modifiers>", symbol.Value, GetResource("MatchNumModifierTitle"), GetResource("MatchNumModifierText")));
-                                else _allSuggestions.Add(_isReplace
+                                    suggestions.Add(new SuggestionItem("| <Match number modifiers>", symbol.Value, GetResource("MatchNumModifierTitle"), GetResource("MatchNumModifierText")));
+                                else suggestions.Add(isReplace
                                     ? new SuggestionItem("| <Replace modifiers>", symbol.Value, GetResource("ReplaceModifierTitle"), GetResource("ReplaceModifierText"))
                                     : new SuggestionItem("| <Modifiers>", symbol.Value, GetResource("ModifierTitle"), GetResource("ModifierText")));
                                 break;
@@ -222,45 +147,45 @@ namespace RegexerUIV2
                                 switch (suggestionToken.Ancestors[^1])
                                 {
                                     case TokenName.Unordered:
-                                        _allSuggestions.Add(_isReplace
+                                        suggestions.Add(isReplace
                                             ? new SuggestionItem("| <Replace text>", symbol.Value, GetResource("ReplaceTitle"), GetResource("ReplaceText"))
                                             : new SuggestionItem("| <Match>", symbol.Value, GetResource("UnorderedMatchTitle"), GetResource("UnorderedMatchText")));
                                         break;
                                     case TokenName.MatchMultiple:
-                                        _allSuggestions.Add(_isReplace
+                                        suggestions.Add(isReplace
                                             ? new SuggestionItem("| <Separator>", symbol.Value, GetResource("ReplaceMultiSeparatorTitle"), GetResource("ReplaceMultiSeparatorText"))
                                             : new SuggestionItem("|{ <Separator> }", "|{", GetResource("MultipleMatchSeparatorTitle"), GetResource("MultipleMatchSeparatorText")));
                                         break;
                                     case TokenName.Optional:
-                                        _allSuggestions.Add(_isReplace
+                                        suggestions.Add(isReplace
                                             ? new SuggestionItem("| <Replace text>", symbol.Value, GetResource("ReplaceTitle"), GetResource("ReplaceText"))
                                             : new SuggestionItem("| <Optional match>", symbol.Value, GetResource("OptionalMatchTitle"), GetResource("OptionalMatchText")));
                                         break;
                                     case TokenName.Duplicate:
-                                        _allSuggestions.Add(new SuggestionItem("| <Duplication amount> | <Separator>", "|", GetResource("DuplicationSeparatorTitle"), GetResource("DuplicationSeparatorText")));
+                                        suggestions.Add(new SuggestionItem("| <Duplication amount> | <Separator>", "|", GetResource("DuplicationSeparatorTitle"), GetResource("DuplicationSeparatorText")));
                                         break;
                                     case TokenName.DuplicateSeparator:
-                                        _allSuggestions.Add(new SuggestionItem("| <Separator>", symbol.Value, GetResource("DuplicationSeparatorTitle"), GetResource("DuplicationSeparatorText")));
+                                        suggestions.Add(new SuggestionItem("| <Separator>", symbol.Value, GetResource("DuplicationSeparatorTitle"), GetResource("DuplicationSeparatorText")));
                                         break;
                                     case TokenName.Capitalize:
-                                        _allSuggestions.Add(new SuggestionItem("| <Capitalization type>", symbol.Value, GetResource("CapitalizationTitle"), GetResource("CapitalizationText")));
+                                        suggestions.Add(new SuggestionItem("| <Capitalization type>", symbol.Value, GetResource("CapitalizationTitle"), GetResource("CapitalizationText")));
                                         break;
                                     case TokenName.Evaluate:
-                                        _allSuggestions.Add(suggestionToken.Ancestors[0] == TokenName.KeyPattern
+                                        suggestions.Add(suggestionToken.Ancestors[0] == TokenName.KeyPattern
                                             ? new SuggestionItem("| <Expression>", symbol.Value, GetResource("ReplaceMatchNumberTitle"), GetResource("ReplaceMatchNumberText"))
                                             : new SuggestionItem("| <Expression>", symbol.Value, GetResource("ReplaceNumberTitle"), GetResource("ReplaceNumberText")));
                                         break;
                                     case TokenName.MatchMultipleMatch:
-                                        _allSuggestions.Add(new SuggestionItem("| <Match>", symbol.Value, GetResource("MultipleMatchMatchTitle"), GetResource("MultipleMatchMatchText")));
+                                        suggestions.Add(new SuggestionItem("| <Match>", symbol.Value, GetResource("MultipleMatchMatchTitle"), GetResource("MultipleMatchMatchText")));
                                         break;
                                     case TokenName.MultiLineMatch:
-                                        _allSuggestions.Add(new SuggestionItem("| <Match>", symbol.Value, GetResource("MultiLineMatchTitle"), GetResource("MultiLineMatchText")));
+                                        suggestions.Add(new SuggestionItem("| <Match>", symbol.Value, GetResource("MultiLineMatchTitle"), GetResource("MultiLineMatchText")));
                                         break;
                                     case TokenName.MultiLine:
-                                        _allSuggestions.Add(new SuggestionItem("| <Quantifier>", symbol.Value, GetResource("QuantifierTitle"), GetResource("QuantifierText")));
+                                        suggestions.Add(new SuggestionItem("| <Quantifier>", symbol.Value, GetResource("QuantifierTitle"), GetResource("QuantifierText")));
                                         break;
                                     case TokenName.Addition:
-                                        _allSuggestions.Add(new SuggestionItem("| <Match number selection>", "|", GetResource("MatchNumSelTitle"), GetResource("MatchNumSelText")));
+                                        suggestions.Add(new SuggestionItem("| <Match number selection>", "|", GetResource("MatchNumSelTitle"), GetResource("MatchNumSelText")));
                                         break;
                                     default:
                                         throw new ArgumentOutOfRangeException();
@@ -271,25 +196,25 @@ namespace RegexerUIV2
                                 switch (suggestionToken.Ancestors[^1])
                                 {
                                     case TokenName.MatchMultiple:
-                                        _allSuggestions.Add(new SuggestionItem("| <Quantifier>", symbol.Value, GetResource("QuantifierTitle"), GetResource("QuantifierText")));
+                                        suggestions.Add(new SuggestionItem("| <Quantifier>", symbol.Value, GetResource("QuantifierTitle"), GetResource("QuantifierText")));
                                         break;
                                     case TokenName.ExactAmountQuantifier:
-                                        _allSuggestions.Add(new SuggestionItem("| <Exact amount>", symbol.Value, GetResource("ExactAmountQuantifierTitle"), GetResource("ExactAmountQuantifierText")));
+                                        suggestions.Add(new SuggestionItem("| <Exact amount>", symbol.Value, GetResource("ExactAmountQuantifierTitle"), GetResource("ExactAmountQuantifierText")));
                                         break;
                                     case TokenName.MatchMultipleReorder:
-                                        _allSuggestions.Add(new SuggestionItem("| <Reorder>", symbol.Value, GetResource("MatchMultipleReorderTitle"), GetResource("MatchMultipleReorderText")));
+                                        suggestions.Add(new SuggestionItem("| <Reorder>", symbol.Value, GetResource("MatchMultipleReorderTitle"), GetResource("MatchMultipleReorderText")));
                                         break;
                                     case TokenName.MultiLineReplace:
-                                        _allSuggestions.Add(new SuggestionItem("| <Replace text>", symbol.Value, GetResource("ReplaceMultiLineTitle"), GetResource("ReplaceMultiLineText")));
+                                        suggestions.Add(new SuggestionItem("| <Replace text>", symbol.Value, GetResource("ReplaceMultiLineTitle"), GetResource("ReplaceMultiLineText")));
                                         break;
                                     case TokenName.Addition:
-                                        _allSuggestions.Add(new SuggestionItem("| <Addition text>", symbol.Value, GetResource("MatchNumAdditionTitle"), GetResource("MatchNumAdditionText")));
+                                        suggestions.Add(new SuggestionItem("| <Addition text>", symbol.Value, GetResource("MatchNumAdditionTitle"), GetResource("MatchNumAdditionText")));
                                         break;
                                     case TokenName.MatchMultipleMatch:
-                                        _allSuggestions.Add(new SuggestionItem("| <Match>", symbol.Value, GetResource("MultipleMatchMatchTitle"), GetResource("MultipleMatchMatchText")));
+                                        suggestions.Add(new SuggestionItem("| <Match>", symbol.Value, GetResource("MultipleMatchMatchTitle"), GetResource("MultipleMatchMatchText")));
                                         break;
                                     case TokenName.MultiLineMatch:
-                                        _allSuggestions.Add(new SuggestionItem("| <Match>", symbol.Value, GetResource("MultiLineMatchTitle"), GetResource("MultiLineMatchText")));
+                                        suggestions.Add(new SuggestionItem("| <Match>", symbol.Value, GetResource("MultiLineMatchTitle"), GetResource("MultiLineMatchText")));
                                         break;
                                     default:
                                         throw new ArgumentOutOfRangeException();
@@ -300,16 +225,16 @@ namespace RegexerUIV2
                                 switch (suggestionToken.Ancestors[^1])
                                 {
                                     case TokenName.MatchMultipleReplace:
-                                        _allSuggestions.Add(new SuggestionItem("| <Replace text>", symbol.Value, GetResource("ReplaceMultiTitle"), GetResource("ReplaceMultiText")));
+                                        suggestions.Add(new SuggestionItem("| <Replace text>", symbol.Value, GetResource("ReplaceMultiTitle"), GetResource("ReplaceMultiText")));
                                         break;
                                     case TokenName.MultiLineReplace:
-                                        _allSuggestions.Add(new SuggestionItem("| <Replace text>", symbol.Value, GetResource("ReplaceMultiLineTitle"), GetResource("ReplaceMultiLineText")));
+                                        suggestions.Add(new SuggestionItem("| <Replace text>", symbol.Value, GetResource("ReplaceMultiLineTitle"), GetResource("ReplaceMultiLineText")));
                                         break;
                                     case TokenName.MatchMultipleMatch:
-                                        _allSuggestions.Add(new SuggestionItem("| <Match>", symbol.Value, GetResource("MultipleMatchMatchTitle"), GetResource("MultipleMatchMatchText")));
+                                        suggestions.Add(new SuggestionItem("| <Match>", symbol.Value, GetResource("MultipleMatchMatchTitle"), GetResource("MultipleMatchMatchText")));
                                         break;
                                     case TokenName.MultiLineMatch:
-                                        _allSuggestions.Add(new SuggestionItem("| <Match>", symbol.Value, GetResource("MultiLineMatchTitle"), GetResource("MultiLineMatchText")));
+                                        suggestions.Add(new SuggestionItem("| <Match>", symbol.Value, GetResource("MultiLineMatchTitle"), GetResource("MultiLineMatchText")));
                                         break;
                                     default:
                                         throw new ArgumentOutOfRangeException();
@@ -319,28 +244,31 @@ namespace RegexerUIV2
                                 if (AlreadyAdded(suggestionToken.Ancestors, symbol)) break;
                                 switch (symbol.Value)
                                 {
+                                    case "\r\n" or "\n":
+                                        //Expected in an empty pattern, because a multi-line can start with a line break. Not worth suggesting
+                                        break;
                                     case "<":
                                         switch (suggestionToken.Ancestors[^1])
                                         {
                                             case TokenName.ExactAmountQuantifier:
-                                                _allSuggestions.Add(new SuggestionItem("<..> (Exact amount match)", symbol.Value, GetResource("ExactAmountQuantTitle"), GetResource("ExactAmountQuantText")));
+                                                suggestions.Add(new SuggestionItem("<..> (Exact amount match)", symbol.Value, GetResource("ExactAmountQuantTitle"), GetResource("ExactAmountQuantText")));
                                                 break;
                                             case TokenName.MatchMultipleSortByCapture:
-                                                _allSuggestions.Add(new SuggestionItem("< (Sort in descending order)", symbol.Value, GetResource("MatchMultipleSortDescTitle"), GetResource("MatchMultipleSortDescText")));
+                                                suggestions.Add(new SuggestionItem("< (Sort in descending order)", symbol.Value, GetResource("MatchMultipleSortDescTitle"), GetResource("MatchMultipleSortDescText")));
                                                 break;
                                         }
                                         break;
                                     case "-":
-                                        _allSuggestions.Add(new SuggestionItem("- (Range separator)", symbol.Value, GetResource("ExactAmountDashTitle"), GetResource("ExactAmountDashText")));
+                                        suggestions.Add(new SuggestionItem("- (Range separator)", symbol.Value, GetResource("ExactAmountDashTitle"), GetResource("ExactAmountDashText")));
                                         break;
                                     case ">":
                                         switch (suggestionToken.Ancestors[^1])
                                         {
                                             case TokenName.ExactAmountQuantifier:
-                                                _allSuggestions.Add(new SuggestionItem("> (Close range)", symbol.Value, GetResource("ExactAmountCloseTitle"), GetResource("ExactAmountCloseText")));
+                                                suggestions.Add(new SuggestionItem("> (Close range)", symbol.Value, GetResource("ExactAmountCloseTitle"), GetResource("ExactAmountCloseText")));
                                                 break;
                                             case TokenName.MatchMultipleSortByCapture:
-                                                _allSuggestions.Add(new SuggestionItem("> (Sort in ascending order)", symbol.Value, GetResource("MatchMultipleSortAscTitle"), GetResource("MatchMultipleSortAscText")));
+                                                suggestions.Add(new SuggestionItem("> (Sort in ascending order)", symbol.Value, GetResource("MatchMultipleSortAscTitle"), GetResource("MatchMultipleSortAscText")));
                                                 break;
                                         }
                                         break;
@@ -348,10 +276,10 @@ namespace RegexerUIV2
                                         switch (suggestionToken.Ancestors[^1])
                                         {
                                             case TokenName.Pattern:
-                                                _allSuggestions.Add(new SuggestionItem("{ <Regex>", symbol.Value, GetResource("CustomRegexTitle"), GetResource("CustomRegexText")));
+                                                suggestions.Add(new SuggestionItem("{ <Regex>", symbol.Value, GetResource("CustomRegexTitle"), GetResource("CustomRegexText")));
                                                 break;
                                             case TokenName.MatchMultiple:
-                                                _allSuggestions.Add(new SuggestionItem("{ <Separator>", symbol.Value, GetResource("MultipleMatchSeparatorTitle"), GetResource("MultipleMatchSeparatorText")));
+                                                suggestions.Add(new SuggestionItem("{ <Separator>", symbol.Value, GetResource("MultipleMatchSeparatorTitle"), GetResource("MultipleMatchSeparatorText")));
                                                 break;
                                             default:
                                                 throw new ArgumentOutOfRangeException();
@@ -361,20 +289,20 @@ namespace RegexerUIV2
                                         switch (suggestionToken.Ancestors[^1])
                                         {
                                             case TokenName.Pattern:
-                                                _allSuggestions.Add(new SuggestionItem("} (Close regex)", symbol.Value, GetResource("CustomRegexTitle"), GetResource("CustomRegexText")));
+                                                suggestions.Add(new SuggestionItem("} (Close regex)", symbol.Value, GetResource("CustomRegexTitle"), GetResource("CustomRegexText")));
                                                 break;
                                             case TokenName.MatchMultiple:
-                                                _allSuggestions.Add(new SuggestionItem("} (Close separator)", symbol.Value, GetResource("MultipleMatchSeparatorTitle"), GetResource("MultipleMatchSeparatorText")));
+                                                suggestions.Add(new SuggestionItem("} (Close separator)", symbol.Value, GetResource("MultipleMatchSeparatorTitle"), GetResource("MultipleMatchSeparatorText")));
                                                 break;
                                             default:
                                                 throw new ArgumentOutOfRangeException();
                                         }
                                         break;
                                     case "<>":
-                                        _allSuggestions.Add(new SuggestionItem("<> (Reverse order)", symbol.Value, GetResource("MatchMultipleReverseTitle"), GetResource("MatchMultipleReverseText")) { TextInsertionIndex = suggestionToken.PlacementIndex });
+                                        suggestions.Add(new SuggestionItem("<> (Reverse order)", symbol.Value, GetResource("MatchMultipleReverseTitle"), GetResource("MatchMultipleReverseText")) { TextInsertionIndex = suggestionToken.PlacementIndex });
                                         break;
                                     case ":":
-                                        _allSuggestions.Add(suggestionToken.Ancestors[^1] switch
+                                        suggestions.Add(suggestionToken.Ancestors[^1] switch
                                         {
                                             TokenName.MatchMultipleSortByCapture => new SuggestionItem(": <Sub-match label>", symbol.Value, GetResource("MatchMultipleSortByCaptureTitle"), GetResource("MatchMultipleSortByCaptureText")),
                                             TokenName.StartIntervalEnd => new SuggestionItem(": <Number>", symbol.Value),
@@ -382,7 +310,7 @@ namespace RegexerUIV2
                                         });
                                         break;
                                     case ",":
-                                        _allSuggestions.Add(suggestionToken.Ancestors[^1] switch
+                                        suggestions.Add(suggestionToken.Ancestors[^1] switch
                                         {
                                             TokenName.MatchMultipleReorder => new SuggestionItem(", (Sort again)", symbol.Value, GetResource("MatchMultipleSortAgainTitle"), GetResource("MatchMultipleSortAgainText")),
                                             TokenName.Indices => new SuggestionItem(", (More match numbers)", symbol.Value),
@@ -391,25 +319,25 @@ namespace RegexerUIV2
                                         });
                                         break;
                                     case "^":
-                                        _allSuggestions.Add(new SuggestionItem("^ (Start of line)", "^]]", GetResource("StartOfLineTitle"), GetResource("StartOfLineText")));
+                                        suggestions.Add(new SuggestionItem("^ (Start of line)", "^]]", GetResource("StartOfLineTitle"), GetResource("StartOfLineText")));
                                         break;
                                     case "$":
-                                        _allSuggestions.Add(new SuggestionItem("$ (End of line)", "$]]", GetResource("EndOfLineTitle"), GetResource("EndOfLineText")));
+                                        suggestions.Add(new SuggestionItem("$ (End of line)", "$]]", GetResource("EndOfLineTitle"), GetResource("EndOfLineText")));
                                         break;
                                     case "#":
-                                        _allSuggestions.Add(new SuggestionItem("# (Match number)", symbol.Value, GetResource("MatchNumberTitle"), GetResource("MatchNumberText")));
+                                        suggestions.Add(new SuggestionItem("# (Match number)", symbol.Value, GetResource("MatchNumberTitle"), GetResource("MatchNumberText")));
                                         break;
                                     case "##":
-                                        _allSuggestions.Add(new SuggestionItem("## (Sub-match number)", symbol.Value, GetResource("SubMatchNumberTitle"), GetResource("SubMatchNumberText")) { TextInsertionIndex = suggestionToken.PlacementIndex });
+                                        suggestions.Add(new SuggestionItem("## (Sub-match number)", symbol.Value, GetResource("SubMatchNumberTitle"), GetResource("SubMatchNumberText")) { TextInsertionIndex = suggestionToken.PlacementIndex });
                                         break;
                                     case "(":
-                                        _allSuggestions.Add(new SuggestionItem("( <Match>", symbol.Value, GetResource("CompositeTitle"), GetResource("CompositeText")));
+                                        suggestions.Add(new SuggestionItem("( <Match>", symbol.Value, GetResource("CompositeTitle"), GetResource("CompositeText")));
                                         break;
                                     case "||":
-                                        _allSuggestions.Add(new SuggestionItem("|| (Or)", symbol.Value, GetResource("CompositeOrText"), string.Empty) { TextInsertionIndex = suggestionToken.PlacementIndex });
+                                        suggestions.Add(new SuggestionItem("|| (Or)", symbol.Value, GetResource("CompositeOrText"), string.Empty) { TextInsertionIndex = suggestionToken.PlacementIndex });
                                         break;
                                     case ")":
-                                        _allSuggestions.Add(new SuggestionItem(") (Close match)", ")]]", GetResource("CompositeTitle"), GetResource("CompositeText")));
+                                        suggestions.Add(new SuggestionItem(") (Close match)", ")]]", GetResource("CompositeTitle"), GetResource("CompositeText")));
                                         break;
                                     default:
                                         throw new ArgumentOutOfRangeException();
@@ -422,55 +350,55 @@ namespace RegexerUIV2
                         switch (modifier.Value)
                         {
                             case "ml":
-                                _allSuggestions.Add(_isReplace
+                                suggestions.Add(isReplace
                                     ? new SuggestionItem("ml <Reorder> | <Replace text>", modifier.Value, GetResource("MultiLineRepTitle"), GetResource("MultiLineRepText")) { TextInsertionIndex = suggestionToken.PlacementIndex }
                                     : new SuggestionItem("ml <Quantifier> | <Multiple match>", modifier.Value, GetResource("MultiLineTitle"), GetResource("MultiLineText")){ TextInsertionIndex = suggestionToken.PlacementIndex });
                                 break;
                             case "u":
-                                if (_isReplace)
+                                if (isReplace)
                                 {
                                     switch (suggestionToken.Ancestors[^1])
                                     {
                                         case TokenName.Unordered:
-                                            _allSuggestions.Add(new SuggestionItem("u <Replace text>", "u|", GetResource("ReplaceTitle"), GetResource("ReplaceText")));
-                                            _allSuggestions.Add(new SuggestionItem("u (No replacement)", "u]]", GetResource("NoUReplaceTitle"), GetResource("NoUReplaceText")));
+                                            suggestions.Add(new SuggestionItem("u <Replace text>", "u|", GetResource("ReplaceTitle"), GetResource("ReplaceText")));
+                                            suggestions.Add(new SuggestionItem("u (No replacement)", "u]]", GetResource("NoUReplaceTitle"), GetResource("NoUReplaceText")));
                                             break;
                                         case TokenName.Capitalize:
-                                            _allSuggestions.Add(new SuggestionItem("u (Uppercase)", "u]]", GetResource("UppercaseText"), ""));
+                                            suggestions.Add(new SuggestionItem("u (Uppercase)", "u]]", GetResource("UppercaseText"), ""));
                                             break;
                                         default:
                                             throw new ArgumentOutOfRangeException();
                                     }
                                 }
-                                else _allSuggestions.Add(new SuggestionItem("u <Unordered text to match>", "u|", GetResource("UnorderedMatchTitle"), GetResource("UnorderedMatchText")));
+                                else suggestions.Add(new SuggestionItem("u <Unordered text to match>", "u|", GetResource("UnorderedMatchTitle"), GetResource("UnorderedMatchText")));
                                 break;
                             case "ui":
-                                _allSuggestions.Add(new SuggestionItem("ui <Inverse replace text>", "ui|", GetResource("ReplaceInverseTitle"), GetResource("ReplaceInverseText")){ TextInsertionIndex = suggestionToken.PlacementIndex });
+                                suggestions.Add(new SuggestionItem("ui <Inverse replace text>", "ui|", GetResource("ReplaceInverseTitle"), GetResource("ReplaceInverseText")){ TextInsertionIndex = suggestionToken.PlacementIndex });
                                 break;
                             case "m":
-                                if (_isReplace)
+                                if (isReplace)
                                 {
                                     switch (suggestionToken.Ancestors[^1])
                                     {
                                         case TokenName.MatchMultiple:
-                                            _allSuggestions.Add(new SuggestionItem("m <Separator> | <Reorder> | <Replace text>", "m|", GetResource("ReplaceMultiTitle"), GetResource("ReplaceMultiText")));
+                                            suggestions.Add(new SuggestionItem("m <Separator> | <Reorder> | <Replace text>", "m|", GetResource("ReplaceMultiTitle"), GetResource("ReplaceMultiText")));
                                             break;
                                         default:
                                             throw new ArgumentOutOfRangeException();
                                     }
                                 }
-                                else _allSuggestions.Add(new SuggestionItem("m <Separator> | <Quantifier> | <Multiple match>", "m|{", GetResource("MultipleMatchTitle"), GetResource("MultipleMatchText")));
+                                else suggestions.Add(new SuggestionItem("m <Separator> | <Quantifier> | <Multiple match>", "m|{", GetResource("MultipleMatchTitle"), GetResource("MultipleMatchText")));
                                 break;
                             case "w":
-                                _allSuggestions.Add(new SuggestionItem("w (Word)", "w", GetResource("WordTitle"), GetResource("WordText")));
+                                suggestions.Add(new SuggestionItem("w (Word)", "w", GetResource("WordTitle"), GetResource("WordText")));
                                 break;
                             case "d":
-                                _allSuggestions.Add(_isReplace
+                                suggestions.Add(isReplace
                                     ? new SuggestionItem("d <Duplication amount> | <Separator>", "d|", GetResource("DuplicationTitle"), GetResource("DuplicationText"))
                                     : new SuggestionItem("d (Digit)", "d", GetResource("DigitTitle"), GetResource("DigitText")));
                                 break;
                             case "s":
-                                _allSuggestions.Add(suggestionToken.Ancestors[^1] switch {
+                                suggestions.Add(suggestionToken.Ancestors[^1] switch {
                                     TokenName.Capitalize => new SuggestionItem("s (Sentence case)", "s]]", GetResource("SentenceText"), ""),
                                     TokenName.RestrictionQuantifierNewLine => new SuggestionItem("s (Whitespace)", "s", GetResource("SpaceTitle"), GetResource("SpaceText")),
                                     TokenName.StartIntervalEnd => new SuggestionItem("s < Start number>", "s:", GetResource("MatchStartNumText"), string.Empty),
@@ -478,31 +406,31 @@ namespace RegexerUIV2
                                 });
                                 break;
                             case "g":
-                                _allSuggestions.Add(new SuggestionItem("g (Greedy)", "g", GetResource("GreedyTitle"), GetResource("GreedyText")));
+                                suggestions.Add(new SuggestionItem("g (Greedy)", "g", GetResource("GreedyTitle"), GetResource("GreedyText")));
                                 break;
                             case "l":
-                                _allSuggestions.Add(_isReplace
+                                suggestions.Add(isReplace
                                     ? new SuggestionItem("l (Lowercase)", "l]]", GetResource("LowercaseText"), "")
                                     : new SuggestionItem("l (Include line breaks)", "l", GetResource("LBTitle"), GetResource("LBText")));
                                 break;
                             case "a":
-                                _allSuggestions.Add(new SuggestionItem("a <Match number selection> | <Addition text>", "a|", GetResource("MatchNumAdditionTitle"), GetResource("MatchNumAdditionText")));
+                                suggestions.Add(new SuggestionItem("a <Match number selection> | <Addition text>", "a|", GetResource("MatchNumAdditionTitle"), GetResource("MatchNumAdditionText")));
                                 break;  
                             case "o":
                                 if(suggestionToken.Ancestors[^1] == TokenName.Optional)
-                                    _allSuggestions.Add(new SuggestionItem("o <Optional match>", "o|", GetResource("OptionalMatchTitle"), GetResource("OptionalMatchText")));
+                                    suggestions.Add(new SuggestionItem("o <Optional match>", "o|", GetResource("OptionalMatchTitle"), GetResource("OptionalMatchText")));
                                 else
-                                    _allSuggestions.Add(_isReplace
+                                    suggestions.Add(isReplace
                                         ? new SuggestionItem("o <Replace text>", "o|", GetResource("ReplaceTitle"), GetResource("ReplaceText"))
                                         : new SuggestionItem("o (Optional)", "o", GetResource("OptionalTitle"), GetResource("OptionalText")));
                                 break;
                             case "oi":
-                                _allSuggestions.Add(new SuggestionItem("oi <Inverse replace text>", "oi|", GetResource("ReplaceInverseTitle"), GetResource("ReplaceInverseText")) { TextInsertionIndex = suggestionToken.PlacementIndex });
+                                suggestions.Add(new SuggestionItem("oi <Inverse replace text>", "oi|", GetResource("ReplaceInverseTitle"), GetResource("ReplaceInverseText")) { TextInsertionIndex = suggestionToken.PlacementIndex });
                                 break;
                             case "e":
                                 if(suggestionToken.Ancestors[^1] == TokenName.StartIntervalEnd)
-                                    _allSuggestions.Add(new SuggestionItem("e <End number>", "e:", GetResource("MatchEndNumText"), string.Empty));
-                                else _allSuggestions.Add(suggestionToken.Ancestors[^2] switch
+                                    suggestions.Add(new SuggestionItem("e <End number>", "e:", GetResource("MatchEndNumText"), string.Empty));
+                                else suggestions.Add(suggestionToken.Ancestors[^2] switch
                                     {
                                         TokenName.Pattern => new SuggestionItem("e <New number>", "e|", GetResource("ReplaceNumberTitle"), GetResource("ReplaceNumberText")),
                                         TokenName.KeyPattern => new SuggestionItem("e <New match number>", "e|", GetResource("ReplaceMatchNumberTitle"), GetResource("ReplaceMatchNumberText")),
@@ -510,76 +438,46 @@ namespace RegexerUIV2
                                     });
                                 break;
                             case "c":
-                                _allSuggestions.Add(new SuggestionItem("c <Capitalization>", "c|", GetResource("CapitalizationTitle"), GetResource("CapitalizationText")));
+                                suggestions.Add(new SuggestionItem("c <Capitalization>", "c|", GetResource("CapitalizationTitle"), GetResource("CapitalizationText")));
                                 break;
                             case "fu":
-                                _allSuggestions.Add(new SuggestionItem("fu (First letter uppercase)", "fu]]", GetResource("FirstUppercaseText"), "") { TextInsertionIndex = suggestionToken.PlacementIndex });
+                                suggestions.Add(new SuggestionItem("fu (First letter uppercase)", "fu]]", GetResource("FirstUppercaseText"), "") { TextInsertionIndex = suggestionToken.PlacementIndex });
                                 break;
                             case "fl":
-                                _allSuggestions.Add(new SuggestionItem("fl (First letter lowercase)", "fl]]", GetResource("FirstLowercaseText"), "") { TextInsertionIndex = suggestionToken.PlacementIndex });
+                                suggestions.Add(new SuggestionItem("fl (First letter lowercase)", "fl]]", GetResource("FirstLowercaseText"), "") { TextInsertionIndex = suggestionToken.PlacementIndex });
                                 break;
                             case "x":
-                                _allSuggestions.Add(new SuggestionItem("x (Select first match)", modifier.Value, GetResource("MatchSelectFirstText"), string.Empty));
+                                suggestions.Add(new SuggestionItem("x (Select first match)", modifier.Value, GetResource("MatchSelectFirstText"), string.Empty));
                                 break;
                             case "y":
-                                _allSuggestions.Add(new SuggestionItem("y (Select between first and last match)", modifier.Value, GetResource("MatchSelectFirstToLastText"), string.Empty));
+                                suggestions.Add(new SuggestionItem("y (Select between first and last match)", modifier.Value, GetResource("MatchSelectFirstToLastText"), string.Empty));
                                 break;
                             case "z":
-                                _allSuggestions.Add(new SuggestionItem("z (Select last match)", modifier.Value, GetResource("MatchSelectLastText"), string.Empty));
+                                suggestions.Add(new SuggestionItem("z (Select last match)", modifier.Value, GetResource("MatchSelectLastText"), string.Empty));
                                 break;
                             case "+":
-                                _allSuggestions.Add(new SuggestionItem("+ <Interval>", "+:", GetResource("MatchIntervalNumText"), string.Empty));
+                                suggestions.Add(new SuggestionItem("+ <Interval>", "+:", GetResource("MatchIntervalNumText"), string.Empty));
                                 break;
                         }
                         break;
                 }
             }
 
-            _uniqueSuggestionTokens.Clear();
-            return _allSuggestions;
+            return suggestions;
 
-            bool AlreadyAdded(List<TokenName> tokenNames, Structure structure) => AlreadyAddedT(tokenNames[^1], structure);
-
-            bool AlreadyAddedT(TokenName tokenName, Structure structure)
-            {
-                var exists = _uniqueSuggestionTokens.Contains((tokenName, structure));
-                if (!exists) _uniqueSuggestionTokens.Add((tokenName, structure));
-                return exists;
-            }
+            bool AlreadyAdded(List<TokenName> ancestors, Structure structure) => AlreadyAddedT(ancestors[^1], structure);
 
             bool AlreadyAddedP(Structure structure) => AlreadyAddedT(TokenName.Pattern, structure);
 
-            static string TypeTextHere(ReadOnlySpan<char> text) => $"(Type {text} here)";
+            bool AlreadyAddedT(TokenName tokenName, Structure structure) => !alreadyAdded.Add((tokenName, structure.ToString()!));
 
-            static string GetResource(string name) => Resources.ResourceManager.GetString(name);
-        }
+            IEnumerable<SuggestionItem> GetLabelSuggestions(string typedLabel, int insertionIndex) =>
+                getLabels().Where(l => l != typedLabel && l.StartsWith(typedLabel, StringComparison.OrdinalIgnoreCase))
+                    .Select(l => new SuggestionItem(l, l) { TextInsertionIndex = insertionIndex });
 
-        private List<SuggestionItem> GetLabelSuggestion(string typedLabel, int insertionIndex)
-        {
-            if(_shouldRefreshLabelSuggestions)
-            {
-                _typedLabels = _getTypedLabels();
-                _shouldRefreshLabelSuggestions = false;
-            }
-            return _typedLabels.Where(l => l != typedLabel && l.StartsWith(typedLabel, StringComparison.OrdinalIgnoreCase))
-                .Select(l => new SuggestionItem(l, l, string.Empty, string.Empty) { TextInsertionIndex = insertionIndex }).ToList();
-        }
-    }
+            static string TypeTextHere(string text) => $"(Type {text} here)";
 
-    public class IntellisenseItem: AutocompleteItem
-    {
-        public int? TextInsertionIndex { get; set; }
-        public IntellisenseItem(string menuText, string textToInsert) : base(textToInsert, -1, menuText){}
-
-        public IntellisenseItem(string menuText, string textToInsert, int? textInsertionIndex, string tipTitle,
-            string tipText) : base(textToInsert, -1, menuText, tipTitle, tipText)
-        {
-            TextInsertionIndex = textInsertionIndex;
-        }
-
-        public override CompareResult Compare(string fragmentText)
-        {
-            return CompareResult.Visible;
+            static string GetResource(string name) => Texts.GetString(name)!;
         }
     }
 

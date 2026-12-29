@@ -1,4 +1,5 @@
-﻿using FastColoredTextBoxNS;
+using FastColoredTextBoxNS;
+using RegexerControls;
 using RegexerShared;
 using RegexerV2;
 using System;
@@ -26,17 +27,12 @@ namespace RegexerUIV2
             .Select(c => new TextStyle(new SolidBrush(ToColor(c)), BaseBrush, FontStyle.Bold)).ToArray();
 
         private static Color ToColor(ArgbColor c) => Color.FromArgb(c.A, c.R, c.G, c.B);
-        private static Brush? ToBrush(ArgbColor? c) => c is { } color ? new SolidBrush(ToColor(color)) : null;
 
-        private readonly Dictionary<Style, StyleIndex> _allStyles = new();
-        private readonly HashSet<string> _patternLabels = new();
-        private readonly HashSet<string> _patternWithCapturesLabels = new();
+        private PatternTextBoxes _patternTextBoxes = null!; //Set by SetupPatternTextBoxes
         private readonly Dictionary<string, StyleIndex> _labelStyleIndices = new();
         private readonly Dictionary<string, SolidBrush> _labelStyleBrushes = new();
         private readonly List<int> _findStylingOrder = new();
         private readonly List<int> _replaceStylingOrder = new();
-        private List<SyntaxStructure.SuggestionToken> _suggestionTokens = [];
-        private bool _showSuggestionsOnCommand;
         private bool _monoColouredHighlight;
         private bool _indieMatchesTabCanBeStyled;
         private bool _mainTabCanBeStyled;
@@ -52,113 +48,11 @@ namespace RegexerUIV2
             }
         }
 
-        public void SetupPatternTextBoxes(FastColoredTextBox findTextBox, FastColoredTextBox replaceTextBox)
-        {
-            InitializeStyles(findTextBox, true);
-            InitializeStyles(replaceTextBox, false);
-            InitializePopup(findTextBox, false);
-            InitializePopup(replaceTextBox, true);
-            return;
+        public void SetupPatternTextBoxes(FastColoredTextBox findTextBox, FastColoredTextBox replaceTextBox) =>
+            _patternTextBoxes = new PatternTextBoxes(findTextBox, replaceTextBox);
 
-            void InitializeStyles(FastColoredTextBox textBox, bool first)
-            {
-                textBox.AddStyle(BaseStyle);
-                foreach (Style style in Enum.GetValues(typeof(Style)))
-                {
-                    var textStyle = style switch
-                    {
-                        Style.Label => BaseStyle,
-                        Style.Escape => ToTextStyle(HighlightStyle.Escape),
-                        Style.Separator => ToTextStyle(HighlightStyle.Separator),
-                        Style.KeyLetter => ToTextStyle(HighlightStyle.KeyLetter),
-                        Style.Param => ToTextStyle(HighlightStyle.Param),
-                        Style.Regex => ToTextStyle(HighlightStyle.Regex),
-                        Style.BaseLight => ToTextStyle(HighlightStyle.BaseLight),
-                        _ => throw new ArgumentOutOfRangeException()
-                    };
-                    var styleIndex = Range.ToStyleIndex(textBox.AddStyle(textStyle));
-                    if(first) _allStyles.Add(style, styleIndex);
-                }
-            }
-
-            static TextStyle ToTextStyle(HighlightStyle style)
-            {
-                var info = HighlightPalette.GetPatternStyle(style);
-                return new TextStyle(ToBrush(info.Foreground), ToBrush(info.Background), info.Bold ? FontStyle.Bold : FontStyle.Regular);
-            }
-
-            void InitializePopup(FastColoredTextBox textBox, bool isReplacePattern)
-            {
-                var autocomplete = new AutocompleteMenu(textBox);
-                autocomplete.SearchPattern = @"[^\r\n]";
-                autocomplete.AlwaysShowTooltip = true;
-                autocomplete.SelectedColor = Color.LightBlue;
-                //const int autoCompleteWidth = 250;
-                //autocomplete.Items.MaximumSize = autocomplete.Items.MaximumSize with { Width = autoCompleteWidth };
-                //autocomplete.Items.Width = autoCompleteWidth;
-                //autocomplete.MinFragmentLength = 0;
-                autocomplete.ToolTipDuration = 0;
-                autocomplete.Items.NoSpacingForIcons = true;
-                autocomplete.Items.AutoWidth = true;
-                autocomplete.Items.UseSolidBrushForSelected = true;
-                autocomplete.Items.ReShowMenuAfterSelected = true;
-                autocomplete.MaxTooltipSize = new Size(300, 0);
-                autocomplete.Items.SetAutocompleteItems(new Intellisense(textBox, autocomplete, isReplacePattern, 
-                    () => _patternLabels.OrderBy(l => l),
-                    () => _suggestionTokens,
-                    () => _showSuggestionsOnCommand));
-            }
-        }
-
-        public void HighlightAndSuggest(FastColoredTextBox textBox, bool isReplacePattern)
-        {
-            IEnumerable<SyntaxStructure.Token>? tokens;
-            if (textBox.Range.End == textBox.Selection.End)
-            {
-                (tokens, _suggestionTokens) = Regexer.Parser.ParsePatternWithSuggestions(textBox.Text, isReplacePattern);
-            }
-            else
-            {
-                tokens = Regexer.Parser.ParsePattern(textBox.Text, isReplacePattern);
-                var fragmentBeforeCursor = textBox.Range.GetIntersectionWith(new Range(textBox, textBox.Range.Start, textBox.Selection.End));
-                _suggestionTokens = fragmentBeforeCursor.Length == 0 ? []
-                    : Regexer.Parser.ParsePatternWithSuggestions(textBox.Text, 0, fragmentBeforeCursor.Length, isReplacePattern).Suggestions;
-            }
-            HighlightPatternSyntax(textBox, tokens!, isReplacePattern);
-        }
-
-        public void HighlightPatternSyntax(FastColoredTextBox textBox, IEnumerable<SyntaxStructure.Token> tokens, bool isReplacePattern)
-        {
-            foreach (var styleIndex in _allStyles.Values)
-            {
-                textBox.Range.ClearStyle(styleIndex);
-            }
-            if (!isReplacePattern)
-            {
-                _patternLabels.Clear();
-                _patternWithCapturesLabels.Clear();
-            }
-            var highlight = PatternHighlighter.Highlight(textBox.Text, tokens, isReplacePattern);
-            if (!isReplacePattern)
-            {
-                _patternLabels.UnionWith(highlight.Labels);
-                _patternWithCapturesLabels.UnionWith(highlight.LabelsWithCaptures);
-            }
-            foreach (var span in highlight.Spans)
-            {
-                var styleIndex = span.Style == HighlightStyle.Base ? BaseStyleIndex : _allStyles[span.Style switch
-                {
-                    HighlightStyle.BaseLight => Style.BaseLight,
-                    HighlightStyle.Escape => Style.Escape,
-                    HighlightStyle.Separator => Style.Separator,
-                    HighlightStyle.KeyLetter => Style.KeyLetter,
-                    HighlightStyle.Param => Style.Param,
-                    HighlightStyle.Regex => Style.Regex,
-                    _ => throw new ArgumentOutOfRangeException()
-                }];
-                textBox.GetRange(span.Index, span.Index + span.Length).SetStyle(styleIndex);
-            }
-        }
+        public void HighlightAndSuggest(FastColoredTextBox textBox, bool isReplacePattern) =>
+            _patternTextBoxes.HighlightAndSuggest(textBox, isReplacePattern);
 
         public void SetMainTabCanBeStyled(bool canBeStyled) => _mainTabCanBeStyled = canBeStyled;
         public async Task StyleMatches(FastColoredTextBox inputTextbox, FastColoredTextBox outputTextbox, RegexerMatchPair[] matchPairs, List<(Range inpRange, Range outRange)> matchRanges, CancellationToken cancellationToken)
@@ -171,7 +65,7 @@ namespace RegexerUIV2
             _replaceStylingOrder.Clear();
 
             cancellationToken.ThrowIfCancellationRequested();
-            var plan = MatchHighlighter.CreatePlan(matchPairs[0], _patternWithCapturesLabels);
+            var plan = MatchHighlighter.CreatePlan(matchPairs[0], _patternTextBoxes.LabelsWithCaptures);
             foreach (var (label, colorIndex) in plan.LabelColorIndices)
                 _labelStyleIndices.Add(label, Range.ToStyleIndex(colorIndex + 1)); //+1 because BaseStyle is the first
             _findStylingOrder.AddRange(plan.FindOrder);
@@ -301,11 +195,9 @@ namespace RegexerUIV2
             }
         }
 
-        public void SetSuggestionMode(bool showSuggestionsOnCommand) => _showSuggestionsOnCommand = showSuggestionsOnCommand;
+        public void SetSuggestionMode(bool showSuggestionsOnCommand) => _patternTextBoxes.ShowSuggestionsOnCommand = showSuggestionsOnCommand;
 
         public void SetHighlightMode(bool partialHighlighting) => _monoColouredHighlight = partialHighlighting;
-
-        private enum Style{ Escape, Label, Separator, KeyLetter, Param, Regex, BaseLight }
 
         public class CellMatchData
         {
