@@ -22,7 +22,17 @@ namespace RegexerVsix
             Content = host;
             ApplyTheme();
             VSColorTheme.ThemeChanged += OnThemeChanged;
-            search = new LiveSearch(() => control.FindPattern, control.SetStatus);
+            ThreadHelper.ThrowIfNotOnUIThread();
+            control.IgnoreCasing = SearchOptions.Get(nameof(control.IgnoreCasing));
+            control.ExactWhitespace = SearchOptions.Get(nameof(control.ExactWhitespace));
+            search = new LiveSearch(() => (control.FindPattern, control.IgnoreCasing, control.ExactWhitespace), control.SetStatus);
+            control.OptionsChanged += (_, _) =>
+            {
+                ThreadHelper.ThrowIfNotOnUIThread();
+                SearchOptions.Set(nameof(control.IgnoreCasing), control.IgnoreCasing);
+                SearchOptions.Set(nameof(control.ExactWhitespace), control.ExactWhitespace);
+                search.SearchSoon();
+            };
             control.FindPatternChanged += (_, _) => search.SearchSoon();
             control.FindPreviousClicked += (_, _) => Run(() => search.SelectAsync(false));
             control.FindNextClicked += (_, _) => Run(() => search.SelectAsync(true));

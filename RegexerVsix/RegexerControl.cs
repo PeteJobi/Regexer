@@ -11,9 +11,12 @@ namespace RegexerVsix
         private readonly FastColoredTextBox findTextBox, replaceTextBox;
         private readonly PatternTextBoxes patternTextBoxes;
         private readonly Button findPreviousButton, findNextButton, replaceButton, replaceAllButton;
+        private readonly CheckBox ignoreCasingCheckBox, exactWhitespaceCheckBox;
         private readonly Label statusLabel = new() { Name = "Status", AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(3, 3, 3, 6) };
 
         public event EventHandler? FindPatternChanged;
+        /// <summary>Only for changes by the user.</summary>
+        public event EventHandler? OptionsChanged;
         public event EventHandler? FindPreviousClicked;
         public event EventHandler? FindNextClicked;
         public event EventHandler? ReplaceClicked;
@@ -21,7 +24,7 @@ namespace RegexerVsix
 
         public RegexerControl()
         {
-            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6 };
+            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 7 };
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             findTextBox = AddPatternTextBox(layout, "Find");
             replaceTextBox = AddPatternTextBox(layout, "Replace");
@@ -33,14 +36,19 @@ namespace RegexerVsix
             };
             replaceTextBox.TextChanged += (_, _) => patternTextBoxes.HighlightAndSuggest(replaceTextBox, true);
 
+            ignoreCasingCheckBox = CreateCheckBox("Ignore casing");
+            exactWhitespaceCheckBox = CreateCheckBox("Exact whitespace");
+            var options = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, Margin = Padding.Empty };
+            options.Controls.AddRange([ignoreCasingCheckBox, exactWhitespaceCheckBox]);
+
             findPreviousButton = CreateButton("Find previous", () => FindPreviousClicked?.Invoke(this, EventArgs.Empty));
             findNextButton = CreateButton("Find next", () => FindNextClicked?.Invoke(this, EventArgs.Empty));
             replaceButton = CreateButton("Replace", () => ReplaceClicked?.Invoke(this, EventArgs.Empty));
             replaceAllButton = CreateButton("Replace all", () => ReplaceAllClicked?.Invoke(this, EventArgs.Empty));
             var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, Margin = Padding.Empty };
             buttons.Controls.AddRange([findPreviousButton, findNextButton, replaceButton, replaceAllButton]);
-            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            for (var i = 0; i < 3; i++) layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            layout.Controls.Add(options);
             layout.Controls.Add(buttons);
             layout.Controls.Add(statusLabel);
             Controls.Add(layout);
@@ -48,6 +56,18 @@ namespace RegexerVsix
 
         public string FindPattern => findTextBox.Text;
         public string ReplacePattern => replaceTextBox.Text;
+
+        public bool IgnoreCasing
+        {
+            get => ignoreCasingCheckBox.Checked;
+            set => ignoreCasingCheckBox.Checked = value;
+        }
+
+        public bool ExactWhitespace
+        {
+            get => exactWhitespaceCheckBox.Checked;
+            set => exactWhitespaceCheckBox.Checked = value;
+        }
 
         public void SetStatus(string text) => statusLabel.Text = text;
 
@@ -60,6 +80,13 @@ namespace RegexerVsix
             var button = new Button { Name = text, Text = text, AutoSize = true, FlatStyle = FlatStyle.Flat, UseVisualStyleBackColor = false };
             button.Click += (_, _) => onClick();
             return button;
+        }
+
+        private CheckBox CreateCheckBox(string text)
+        {
+            var checkBox = new CheckBox { Name = text, Text = text, AutoSize = true };
+            checkBox.Click += (_, _) => OptionsChanged?.Invoke(this, EventArgs.Empty);
+            return checkBox;
         }
 
         /// <summary>Gets the pattern text box with the given window handle, or null if it's something else.</summary>

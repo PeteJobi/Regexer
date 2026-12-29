@@ -4,6 +4,7 @@ using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using RegexerV2;
+using FindInput = (string Pattern, bool IgnoreCasing, bool ExactWhitespace);
 using Task = System.Threading.Tasks.Task;
 
 namespace RegexerVsix
@@ -15,7 +16,7 @@ namespace RegexerVsix
     internal sealed class LiveSearch : IVsSelectionEvents, IDisposable
     {
         private static readonly TimeSpan LiveTimeout = TimeSpan.FromSeconds(3), ButtonTimeout = TimeSpan.FromSeconds(10);
-        private readonly Func<string> getPattern;
+        private readonly Func<FindInput> getInput;
         private readonly Action<string> showStatus;
         private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(250) }; //Waits for a pause in the typing
         private Task lastSearch = Task.CompletedTask;
@@ -25,18 +26,18 @@ namespace RegexerVsix
         private OpenDocument? watched;
         private Result? result;
 
-        private sealed class Result(OpenDocument document, string pattern, RegexerMatchPair[] matches, string? error)
+        private sealed class Result(OpenDocument document, FindInput input, RegexerMatchPair[] matches, string? error)
         {
             public OpenDocument Document => document;
-            public string Pattern => pattern;
+            public FindInput Input => input;
             /// <summary>Empty if there are none, or if there was an error.</summary>
             public RegexerMatchPair[] Matches => matches;
             public string? Error => error;
         }
 
-        public LiveSearch(Func<string> getPattern, Action<string> showStatus)
+        public LiveSearch(Func<FindInput> getInput, Action<string> showStatus)
         {
-            this.getPattern = getPattern;
+            this.getInput = getInput;
             this.showStatus = showStatus;
             timer.Tick += (_, _) => Search();
         }
@@ -97,7 +98,7 @@ namespace RegexerVsix
             if (document.IndexAtCursor(result.Matches) is not { } index) return DescribeMatch(document.Select(result.Matches, true));
 
             //The live search doesn't know the replacements. This has to include all the matches, because they can depend on each other.
-            var (matches, error) = await FindAsync(document, result.Pattern, replace, ButtonTimeout, CancellationToken.None);
+            var (matches, error) = await FindAsync(document, result.Input, replace, ButtonTimeout, CancellationToken.None);
             if (error != null) return error;
             if (document.HasChanged || index >= matches.Length) return DocumentChanged;
             if (!document.Replace(matches[index])) return CantEdit;
@@ -114,7 +115,7 @@ namespace RegexerVsix
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
             //A pattern that was too slow while typing gets more time here
             if (!IsUpToDate() || result!.Error == TooSlow) await SearchAsync(ButtonTimeout);
-            if (getPattern().Length == 0) return "Type something to find first.";
+            if (getInput().Pattern.Length == 0) return "Type something to find first.";
             if (watched == null) return "Open a text document first.";
             if (!IsUpToDate()) return DocumentChanged;
             return result!.Matches.Length == 0 ? result.Error ?? NoMatches : null;
@@ -124,10 +125,10 @@ namespace RegexerVsix
         public async Task<string> ReplaceAllAsync(string replace)
         {
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-            var pattern = getPattern();
-            if (pattern.Length == 0) return "Type something to find first.";
+            var input = getInput();
+            if (input.Pattern.Length == 0) return "Type something to find first.";
             if (OpenDocument.GetCurrent() is not { } document) return "Open a text document first.";
-            var (matches, error) = await FindAsync(document, pattern, replace, ButtonTimeout, CancellationToken.None);
+            var (matches, error) = await FindAsync(document, input, replace, ButtonTimeout, CancellationToken.None);
             if (matches.Length == 0) return error ?? NoMatches;
             if (document.HasChanged) return DocumentChanged;
             if (!document.ReplaceAll(matches)) return CantEdit;
@@ -143,7 +144,7 @@ namespace RegexerVsix
         private bool IsUpToDate()
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            return result != null && result.Pattern == getPattern() && !result.Document.HasChanged && result.Document.IsSameAs(OpenDocument.GetCurrent());
+            return result != null && result.Input == getInput() && !result.Document.HasChanged && result.Document.IsSameAs(OpenDocument.GetCurrent());
         }
 
         private void Search() => ThreadHelper.JoinableTaskFactory.RunAsync(() => SearchAsync(LiveTimeout)).FileAndForget("Regexer/Search");
@@ -155,10 +156,10 @@ namespace RegexerVsix
             cancellation.Cancel(); //Only the latest search matters
             var token = (cancellation = new CancellationTokenSource()).Token;
 
-            var pattern = getPattern();
+            var input = getInput();
             var document = OpenDocument.GetCurrent();
             Watch(document);
-            if (document == null || pattern.Length == 0)
+            if (document == null || input.Pattern.Length == 0)
             {
                 result = null;
                 document?.Highlight([]);
@@ -173,7 +174,7 @@ namespace RegexerVsix
             if (updateStatus && await Task.WhenAny(search, Task.Delay(500)) != search && !token.IsCancellationRequested) showStatus("Searching...");
             var (matches, error) = await search;
             if (token.IsCancellationRequested || document.HasChanged) return; //Another search is on its way
-            result = new Result(document, pattern, matches, error);
+            result = new Result(document, input, matches, error);
             document.Highlight(result.Matches);
             if (updateStatus) ShowCount();
             return;
@@ -181,20 +182,22 @@ namespace RegexerVsix
             async Task<(RegexerMatchPair[] Matches, string? Error)> FindAfterAsync(Task previous)
             {
                 await previous;
-                return token.IsCancellationRequested ? ([], null) : await FindAsync(document, pattern, "", timeout, token);
+                return token.IsCancellationRequested ? ([], null) : await FindAsync(document, input, "", timeout, token);
             }
         }
 
         /// <summary>Runs Regexer in the background, so that Visual Studio doesn't freeze.</summary>
-        private static async Task<(RegexerMatchPair[] Matches, string? Error)> FindAsync(OpenDocument document, string find, string replace, TimeSpan timeout, CancellationToken token)
+        private static async Task<(RegexerMatchPair[] Matches, string? Error)> FindAsync(OpenDocument document, FindInput input, string replace, TimeSpan timeout, CancellationToken token)
         {
             var regexer = new Regexer();
+            regexer.SetIgnoreCasing(input.IgnoreCasing);
+            regexer.SetExactWhiteSpace(input.ExactWhitespace);
             regexer.SetRegexTimeout(timeout);
             regexer.SetFallbackLineEnding(document.LineEnding);
             var text = document.Text;
             try
             {
-                return ((await regexer.AutoRegexAsync(text, find, replace, token)).Matches ?? [], null);
+                return ((await regexer.AutoRegexAsync(text, input.Pattern, replace, token)).Matches ?? [], null);
             }
             catch (RegexMatchTimeoutException)
             {
@@ -246,7 +249,7 @@ namespace RegexerVsix
 
         private void OnCursorMoved(object sender, EventArgs e)
         {
-            if (result != null && !result.Document.HasChanged && result.Pattern == getPattern()) ShowCount();
+            if (result != null && !result.Document.HasChanged && result.Input == getInput()) ShowCount();
         }
 
         int IVsSelectionEvents.OnElementValueChanged(uint elementId, object oldValue, object newValue)
