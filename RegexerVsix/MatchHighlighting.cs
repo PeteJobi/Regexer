@@ -82,7 +82,7 @@ namespace RegexerVsix
         public LightMatchFormat()
         {
             DisplayName = Name;
-            BackgroundColor = Color.FromRgb(0xF0, 0xE6, 0xFC);
+            BackgroundColor = Color.FromRgb(0xE1, 0xCD, 0xF9);
             ForegroundColor = Color.FromRgb(0xB7, 0x94, 0xE0); //The border
             ZOrder = 5;
         }
