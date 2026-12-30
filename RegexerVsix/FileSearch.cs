@@ -5,6 +5,7 @@ using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Text;
 using RegexerV2;
 using FindInput = (string Pattern, bool IgnoreCasing, bool ExactWhitespace);
+using Task = System.Threading.Tasks.Task;
 
 namespace RegexerVsix
 {
