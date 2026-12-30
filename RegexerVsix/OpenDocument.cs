@@ -20,18 +20,24 @@ namespace RegexerVsix
         private readonly ITextBuffer buffer;
         private readonly ITextSnapshot snapshot;
         private readonly IComponentModel components;
+        private readonly Span searched; //The part of the snapshot that Text is from
 
-        private OpenDocument(IWpfTextView view, IComponentModel components)
+        private OpenDocument(IWpfTextView view, IComponentModel components, ITrackingSpan? range)
         {
             this.view = view;
             this.components = components;
             buffer = view.TextDataModel.DocumentBuffer;
             snapshot = buffer.CurrentSnapshot;
+            HasRange = range?.TextBuffer == buffer;
+            searched = HasRange ? range!.GetSpan(snapshot) : new Span(0, snapshot.Length);
             LineEnding = view.Options.GetOptionValue(DefaultOptions.NewLineCharacterOptionId);
         }
 
-        /// <summary>The text when this object was created.</summary>
-        public string Text => snapshot.GetText();
+        /// <summary>The text to search, as it was when this object was created. The matches' positions are relative to it.</summary>
+        public string Text => snapshot.GetText(searched);
+
+        /// <summary>Whether <see cref="Text"/> is only the range that was given to <see cref="GetCurrent"/>. False if the range is in another document.</summary>
+        public bool HasRange { get; }
 
         /// <summary>The line ending that Visual Studio uses for new lines in this document.</summary>
         public string LineEnding { get; }
@@ -73,7 +79,8 @@ namespace RegexerVsix
         private bool IsDark => view.Background is SolidColorBrush { Color: var c } && 0.299 * c.R + 0.587 * c.G + 0.114 * c.B < 128;
 
         /// <summary>Gets the document in the current tab, even if a tool window has the focus. Null if it isn't a text document.</summary>
-        public static OpenDocument? GetCurrent()
+        /// <param name="range">The only part to search, if it's in this document.</param>
+        public static OpenDocument? GetCurrent(ITrackingSpan? range = null)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             if (Package.GetGlobalService(typeof(SVsShellMonitorSelection)) is not IVsMonitorSelection selection ||
@@ -82,12 +89,25 @@ namespace RegexerVsix
                 value is not IVsWindowFrame frame) return null;
             if (VsShellUtilities.GetTextView(frame) is not { } textView) return null;
             var view = components.GetService<IVsEditorAdaptersFactoryService>().GetWpfTextView(textView);
-            return view == null ? null : new OpenDocument(view, components);
+            return view == null ? null : new OpenDocument(view, components, range);
         }
 
-        /// <summary>Highlights these matches instead of the previous ones.</summary>
+        /// <summary>Gets the selected text as a range that follows the document's edits. Null if nothing is selected.</summary>
+        public ITrackingSpan? GetSelectedRange()
+        {
+            var selection = GetSelection();
+            //Inclusive, so that replacing a match at either end keeps the replacement in the range
+            return selection.IsEmpty ? null : buffer.CurrentSnapshot.CreateTrackingSpan(selection, SpanTrackingMode.EdgeInclusive);
+        }
+
+        /// <summary>Highlights these matches instead of the previous ones, and the range if there is one.</summary>
         public void Highlight(RegexerMatchPair[] matches) =>
-            MatchTagger.For(buffer).SetMatches(matches.Select(m => new SnapshotSpan(snapshot, m.InputMatch.Index, m.InputMatch.Length)), IsDark);
+            MatchTagger.For(buffer).Set(matches.Select(m => new SnapshotSpan(snapshot, GetSpan(m))), HasRange ? new SnapshotSpan(snapshot, searched) : null, IsDark);
+
+        public void RemoveHighlights() => MatchTagger.For(buffer).Set([], null, IsDark);
+
+        /// <summary>Gets the match's position in the whole document.</summary>
+        private Span GetSpan(RegexerMatchPair match) => new(searched.Start + match.InputMatch.Index, match.InputMatch.Length);
 
         /// <summary>Selects the first match after the current selection, or the last one before it. Goes around at the ends of the document.</summary>
         /// <returns>The index of the match.</returns>
@@ -95,11 +115,11 @@ namespace RegexerVsix
         {
             var selection = GetSelection();
             var index = forward
-                ? Array.FindIndex(matches, m => m.InputMatch.Index >= selection.End && !IsSelected(m, selection))
-                : Array.FindLastIndex(matches, m => m.InputMatch.Index + m.InputMatch.Length <= selection.Start && !IsSelected(m, selection));
+                ? Array.FindIndex(matches, m => GetSpan(m).Start >= selection.End && !IsSelected(m, selection))
+                : Array.FindLastIndex(matches, m => GetSpan(m).End <= selection.Start && !IsSelected(m, selection));
             if (index < 0) index = forward ? 0 : matches.Length - 1;
 
-            var match = new SnapshotSpan(snapshot, matches[index].InputMatch.Index, matches[index].InputMatch.Length);
+            var match = new SnapshotSpan(snapshot, GetSpan(matches[index]));
             var inView = view.BufferGraph.MapUpToBuffer(match, SpanTrackingMode.EdgeInclusive, view.TextBuffer);
             if (inView.Count == 0) return index;
             var span = new SnapshotSpan(inView[0].Start, inView[inView.Count - 1].End);
@@ -115,12 +135,11 @@ namespace RegexerVsix
         {
             var selection = GetSelection();
             var index = Array.FindIndex(matches, m => IsSelected(m, selection));
-            if (index < 0) index = Array.FindIndex(matches, m => m.InputMatch.Index <= selection.Start && m.InputMatch.Index + m.InputMatch.Length >= selection.End);
+            if (index < 0) index = Array.FindIndex(matches, m => GetSpan(m).Contains(selection));
             return index < 0 ? null : index;
         }
 
-        private static bool IsSelected(RegexerMatchPair match, Span selection) =>
-            match.InputMatch.Index == selection.Start && match.InputMatch.Length == selection.Length;
+        private bool IsSelected(RegexerMatchPair match, Span selection) => GetSpan(match) == selection;
 
         private Span GetSelection()
         {
@@ -133,7 +152,7 @@ namespace RegexerVsix
         public bool Replace(RegexerMatchPair match)
         {
             if (!Replace([match], "Regexer replace")) return false;
-            var end = new SnapshotPoint(buffer.CurrentSnapshot, match.InputMatch.Index + match.OutputMatch.Text.Length);
+            var end = new SnapshotPoint(buffer.CurrentSnapshot, GetSpan(match).Start + match.OutputMatch.Text.Length);
             if (view.BufferGraph.MapUpToBuffer(end, PointTrackingMode.Negative, PositionAffinity.Predecessor, view.TextBuffer) is { } inView)
             {
                 view.Selection.Clear();
@@ -154,7 +173,7 @@ namespace RegexerVsix
             if (view.TextBuffer == buffer) components.GetService<IEditorOperationsFactoryService>().GetEditorOperations(view).AddBeforeTextBufferChangePrimitive();
             using var edit = buffer.CreateEdit();
             foreach (var match in matches)
-                if (!edit.Replace(match.InputMatch.Index, match.InputMatch.Length, match.OutputMatch.Text)) return false;
+                if (!edit.Replace(GetSpan(match), match.OutputMatch.Text)) return false;
             edit.Apply();
             if (edit.Canceled) return false;
             transaction.Complete();

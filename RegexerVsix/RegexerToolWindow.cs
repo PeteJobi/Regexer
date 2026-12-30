@@ -33,6 +33,17 @@ namespace RegexerVsix
                 Settings.Set(nameof(control.ExactWhitespace), control.ExactWhitespace);
                 search.SearchSoon();
             };
+            control.ScopeChanged += (_, _) =>
+            {
+                ThreadHelper.ThrowIfNotOnUIThread();
+                if (control.Scope == SearchScope.Selection) search.UseSelection();
+                else search.UseDocument();
+            };
+            control.UseSelectionClicked += (_, _) =>
+            {
+                ThreadHelper.ThrowIfNotOnUIThread();
+                search.UseSelection();
+            };
             control.FindPatternChanged += (_, _) => search.SearchSoon();
             control.FindPreviousClicked += (_, _) => Run(() => search.SelectAsync(false));
             control.FindNextClicked += (_, _) => Run(() => search.SelectAsync(true));

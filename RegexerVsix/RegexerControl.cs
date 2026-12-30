@@ -5,6 +5,8 @@ using RegexerControls;
 
 namespace RegexerVsix
 {
+    internal enum SearchScope { Document, Selection }
+
     /// <summary>The contents of the Regexer window.</summary>
     internal sealed class RegexerControl : UserControl
     {
@@ -16,6 +18,8 @@ namespace RegexerVsix
             Name = "Templates", AccessibleName = "Templates", DropDownStyle = ComboBoxStyle.DropDownList, Anchor = AnchorStyles.Left | AnchorStyles.Right
         };
         private readonly Button saveTemplateButton, deleteTemplateButton, templatesFolderButton;
+        private readonly ComboBox scopeList = new() { Name = "Scope", AccessibleName = "Scope", DropDownStyle = ComboBoxStyle.DropDownList, Width = 140 };
+        private readonly Button useSelectionButton;
         private readonly ToolTip toolTip = new();
         private readonly CheckBox ignoreCasingCheckBox, exactWhitespaceCheckBox;
         private readonly Label statusLabel = new() { Name = "Status", AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(3, 3, 3, 6) };
@@ -23,6 +27,9 @@ namespace RegexerVsix
         public event EventHandler? FindPatternChanged;
         /// <summary>Only for changes by the user.</summary>
         public event EventHandler? OptionsChanged;
+        /// <summary>Only for changes by the user.</summary>
+        public event EventHandler? ScopeChanged;
+        public event EventHandler? UseSelectionClicked;
         public event EventHandler? TemplateListOpening;
         /// <summary>Only for changes by the user.</summary>
         public event EventHandler? TemplateChosen;
@@ -36,7 +43,7 @@ namespace RegexerVsix
 
         public RegexerControl()
         {
-            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 9 };
+            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 10 };
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
             templateList.DropDown += (_, _) => TemplateListOpening?.Invoke(this, EventArgs.Empty);
@@ -73,13 +80,24 @@ namespace RegexerVsix
             var options = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, Margin = Padding.Empty };
             options.Controls.AddRange([ignoreCasingCheckBox, exactWhitespaceCheckBox]);
 
+            scopeList.Items.AddRange(["Current document", "Current selection"]); //In the same order as SearchScope
+            scopeList.SelectedIndex = 0;
+            useSelectionButton = CreateButton("Use selection", () => UseSelectionClicked?.Invoke(this, EventArgs.Empty));
+            useSelectionButton.Visible = false;
+            toolTip.SetToolTip(useSelectionButton, "Search the text that's selected now instead");
+            scopeList.SelectedIndexChanged += (_, _) => useSelectionButton.Visible = Scope == SearchScope.Selection;
+            scopeList.SelectionChangeCommitted += (_, _) => ScopeChanged?.Invoke(this, EventArgs.Empty);
+            var scope = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, Margin = Padding.Empty };
+            scope.Controls.AddRange([new Label { Text = "Search in", AutoSize = true, Margin = new Padding(3, 7, 3, 0) }, scopeList, useSelectionButton]);
+
             findPreviousButton = CreateButton("Find previous", () => FindPreviousClicked?.Invoke(this, EventArgs.Empty));
             findNextButton = CreateButton("Find next", () => FindNextClicked?.Invoke(this, EventArgs.Empty));
             replaceButton = CreateButton("Replace", () => ReplaceClicked?.Invoke(this, EventArgs.Empty));
             replaceAllButton = CreateButton("Replace all", () => ReplaceAllClicked?.Invoke(this, EventArgs.Empty));
             var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, Margin = Padding.Empty };
             buttons.Controls.AddRange([findPreviousButton, findNextButton, replaceButton, replaceAllButton]);
-            for (var i = 0; i < 3; i++) layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            for (var i = 0; i < 4; i++) layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            layout.Controls.Add(scope);
             layout.Controls.Add(options);
             layout.Controls.Add(buttons);
             layout.Controls.Add(statusLabel);
@@ -118,6 +136,8 @@ namespace RegexerVsix
 
         private void UpdateDeleteButton() => deleteTemplateButton.Enabled = TemplateName != null;
 
+        public SearchScope Scope => (SearchScope)scopeList.SelectedIndex;
+
         public bool IgnoreCasing
         {
             get => ignoreCasingCheckBox.Checked;
@@ -133,7 +153,8 @@ namespace RegexerVsix
         public void SetStatus(string text) => statusLabel.Text = text;
 
         /// <summary>Prevents another search from starting while one is running.</summary>
-        public void SetBusy(bool isBusy) => findPreviousButton.Enabled = findNextButton.Enabled = replaceButton.Enabled = replaceAllButton.Enabled = !isBusy;
+        public void SetBusy(bool isBusy) =>
+            scopeList.Enabled = useSelectionButton.Enabled = findPreviousButton.Enabled = findNextButton.Enabled = replaceButton.Enabled = replaceAllButton.Enabled = !isBusy;
 
         private static Button CreateButton(string text, Action onClick)
         {

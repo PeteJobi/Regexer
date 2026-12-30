@@ -3,6 +3,7 @@ using System.Windows.Threading;
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
+using Microsoft.VisualStudio.Text;
 using RegexerV2;
 using FindInput = (string Pattern, bool IgnoreCasing, bool ExactWhitespace);
 using Task = System.Threading.Tasks.Task;
@@ -25,6 +26,8 @@ namespace RegexerVsix
         private uint selectionCookie;
         private OpenDocument? watched;
         private Result? result;
+        private bool isSelectionOnly;
+        private ITrackingSpan? range; //The part to search if isSelectionOnly. Null if nothing has been selected yet.
 
         private sealed class Result(OpenDocument document, FindInput input, RegexerMatchPair[] matches, string? error)
         {
@@ -77,6 +80,39 @@ namespace RegexerVsix
             timer.Start();
         }
 
+        /// <summary>Searches the whole document.</summary>
+        public void UseDocument()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            SetRange(false, null);
+        }
+
+        /// <summary>Searches only the text that's selected now. It's remembered, because finding a match changes the selection.</summary>
+        public void UseSelection()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var selected = OpenDocument.GetCurrent()?.GetSelectedRange();
+            if (selected == null && range != null) showStatus(NothingSelected); //Keeps the previous range
+            else SetRange(true, selected);
+        }
+
+        private void SetRange(bool isSelectionOnly, ITrackingSpan? range)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            this.isSelectionOnly = isSelectionOnly;
+            this.range = range;
+            result = null;
+            if (selectionMonitor == null) return;
+            GetDocument()?.Highlight([]); //Shows the new range even if the search is slow
+            Search();
+        }
+
+        private OpenDocument? GetDocument()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            return OpenDocument.GetCurrent(range);
+        }
+
         /// <summary>Selects the next or previous match.</summary>
         /// <returns>A message about the selected match, or about why there isn't one.</returns>
         public async Task<string> SelectAsync(bool forward)
@@ -115,8 +151,7 @@ namespace RegexerVsix
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
             //A pattern that was too slow while typing gets more time here
             if (!IsUpToDate() || result!.Error == TooSlow) await SearchAsync(ButtonTimeout);
-            if (getInput().Pattern.Length == 0) return "Type something to find first.";
-            if (watched == null) return "Open a text document first.";
+            if (GetProblem(getInput(), watched) is { } problem) return problem;
             if (!IsUpToDate()) return DocumentChanged;
             return result!.Matches.Length == 0 ? result.Error ?? NoMatches : null;
         }
@@ -126,16 +161,24 @@ namespace RegexerVsix
         {
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
             var input = getInput();
-            if (input.Pattern.Length == 0) return "Type something to find first.";
-            if (OpenDocument.GetCurrent() is not { } document) return "Open a text document first.";
-            var (matches, error) = await FindAsync(document, input, replace, ButtonTimeout, CancellationToken.None);
+            var document = GetDocument();
+            if (GetProblem(input, document) is { } problem) return problem;
+            var (matches, error) = await FindAsync(document!, input, replace, ButtonTimeout, CancellationToken.None);
             if (matches.Length == 0) return error ?? NoMatches;
-            if (document.HasChanged) return DocumentChanged;
+            if (document!.HasChanged) return DocumentChanged;
             if (!document.ReplaceAll(matches)) return CantEdit;
             await SearchAsync(LiveTimeout, false); //Now, so that a later one doesn't hide the message
             return matches.Length == 1 ? "Replaced 1 match" : $"Replaced {matches.Length} matches";
         }
 
+        /// <summary>Gets a message about what's missing for a search, or null if nothing is.</summary>
+        private string? GetProblem(FindInput input, OpenDocument? document) =>
+            document == null ? "Open a text document first."
+            : isSelectionOnly && !document.HasRange ? NothingSelected
+            : input.Pattern.Length == 0 ? "Type something to find first."
+            : null;
+
+        private const string NothingSelected = "Select some text in this document, then click Use selection.";
         private const string NoMatches = "No matches found";
         private const string TooSlow = "The search took too long, so it was stopped.";
         private const string CantEdit = "Nothing was replaced, because the document can't be edited.";
@@ -157,13 +200,14 @@ namespace RegexerVsix
             var token = (cancellation = new CancellationTokenSource()).Token;
 
             var input = getInput();
-            var document = OpenDocument.GetCurrent();
+            var document = GetDocument();
             Watch(document);
-            if (document == null || input.Pattern.Length == 0)
+            var problem = GetProblem(input, document);
+            if (document == null || problem != null)
             {
                 result = null;
                 document?.Highlight([]);
-                if (updateStatus) showStatus("");
+                if (updateStatus) showStatus(problem == NothingSelected ? problem : "");
                 return;
             }
 
@@ -230,7 +274,7 @@ namespace RegexerVsix
                 watched.StopWatching();
                 if (!watched.IsSameAs(document))
                 {
-                    watched.Highlight([]);
+                    watched.RemoveHighlights();
                     result = null;
                 }
             }
