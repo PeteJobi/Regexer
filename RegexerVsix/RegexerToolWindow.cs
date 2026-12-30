@@ -2,8 +2,10 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using System.Windows.Forms.Integration;
+using System.Windows.Threading;
 using Microsoft.VisualStudio.PlatformUI;
 using Microsoft.VisualStudio.Shell;
+using RegexerShared;
 
 namespace RegexerVsix
 {
@@ -68,6 +70,18 @@ namespace RegexerVsix
             };
         }
 
+        public bool HasFocus => control.ContainsFocus;
+
+        /// <summary>Gets the Find box ready after the user opens or returns to the window.</summary>
+        /// <param name="useSelection">Whether to find the text that's selected in the document.</param>
+        public void OnOpened(bool useSelection)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (useSelection && search.GetSelectedText() is var (before, text)) control.SetFindPattern(PatternText.FromSelection(before, text));
+            //If the window was closed, the box can't get the focus until the window has been drawn
+            _ = host.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(control.FocusFindBox));
+        }
+
         /// <summary>Uses the scope that the user chose, or goes back to the previous one if it can't be used.</summary>
         private void ChangeScope()
         {
@@ -81,7 +95,7 @@ namespace RegexerVsix
                 {
                     SearchScope.Project => ((FileScope?)ProjectScope.GetCurrentProject(), "Open a file from a project first."),
                     SearchScope.Solution => (ProjectScope.GetSolution(), "Open a solution first."),
-                    SearchScope.FileFolder => (string.IsNullOrEmpty(folder) ? null : new FolderScope(folder), "Open a file from the folder first."),
+                    SearchScope.FileFolder => (folder is { Length: > 0 } ? new FolderScope(folder) : null, "Open a file from the folder first."),
                     SearchScope.ChosenFolder => (Dialogs.ChooseFolder("Choose the folder to search", folder) is { } chosen ? new FolderScope(chosen) : null, null),
                     _ => throw new InvalidOperationException()
                 };

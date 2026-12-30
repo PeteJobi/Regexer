@@ -18,6 +18,11 @@
     </Buttons>
   </Commands>
 
+  <!-- Users can change it in Visual Studio's options, under Keyboard. The command is called View.Regexer there. -->
+  <KeyBindings>
+    <KeyBinding guid="guidRegexerCommands" id="cmdidShowRegexerWindow" editor="guidVSStd97" key1="R" mod1="Shift Alt"/>
+  </KeyBindings>
+
   <!-- These must match the values in RegexerPackage.cs. -->
   <Symbols>
     <GuidSymbol name="guidRegexerPackage" value="{1eea4587-7270-486c-8dd7-10abb10b38c1}" />

@@ -25,10 +25,7 @@ namespace RegexerVsix
             var input = getInput();
             if (input.Pattern.Length == 0) return (false, "Type something to find first.");
             if (await PrepareAsync() == null && result!.Document.FindNext(result.Matches, forward) is { } next)
-            {
-                result.Document.Select(result.Matches[next]);
-                return (true, DescribeMatch(next));
-            }
+                return (true, SelectMatch(next));
 
             return await RunOnFilesAsync(async token =>
             {
@@ -46,9 +43,7 @@ namespace RegexerVsix
                     await SearchAsync(ButtonTimeout, false);
                     //It can be different from the file on the disk, or not be open as text
                     if (!IsUpToDate() || result!.Matches.Length == 0 || !paths[i].Equals(result.Document.Path, StringComparison.OrdinalIgnoreCase)) continue;
-                    var match = forward ? 0 : result.Matches.Length - 1;
-                    result.Document.Select(result.Matches[match]);
-                    return (true, DescribeMatch(match));
+                    return (true, SelectMatch(forward ? 0 : result.Matches.Length - 1));
                 }
                 return (false, firstError ?? $"No matches found in {Count(paths.Length, "file")}.");
             });

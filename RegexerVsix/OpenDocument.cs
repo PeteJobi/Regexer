@@ -100,6 +100,16 @@ namespace RegexerVsix
             return view == null ? null : new OpenDocument(view, components, range);
         }
 
+        /// <summary>Gets the selected text, and the text before it on its first line. Null if nothing is selected.</summary>
+        public (string Before, string Text)? GetSelectedText()
+        {
+            var selection = GetSelection();
+            if (selection.IsEmpty) return null;
+            var current = buffer.CurrentSnapshot;
+            var lineStart = current.GetLineFromPosition(selection.Start).Start.Position;
+            return (current.GetText(Span.FromBounds(lineStart, selection.Start)), current.GetText(selection));
+        }
+
         /// <summary>Gets the selected text as a range that follows the document's edits. Null if nothing is selected.</summary>
         public ITrackingSpan? GetSelectedRange()
         {

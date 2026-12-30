@@ -29,6 +29,7 @@ namespace RegexerVsix
         private uint selectionCookie;
         private OpenDocument? watched;
         private Result? result;
+        private (FindInput Input, string Text)? selectedMatch; //The last one that was selected by one of the buttons
         private bool isSelectionOnly;
         private ITrackingSpan? range; //The part to search if isSelectionOnly. Null if nothing has been selected yet.
 
@@ -146,8 +147,26 @@ namespace RegexerVsix
         {
             var (document, matches) = (result!.Document, result.Matches);
             var index = document.FindNext(matches, forward) ?? (forward ? 0 : matches.Length - 1);
-            document.Select(matches[index]);
+            return SelectMatch(index);
+        }
+
+        private string SelectMatch(int index)
+        {
+            var match = result!.Matches[index];
+            result.Document.Select(match);
+            selectedMatch = (result.Input, match.InputMatch.Text);
             return DescribeMatch(index);
+        }
+
+        /// <summary>
+        /// Gets the text that the user selected in the current document, and the text before it on its first line. Null if there isn't any, or if it's a match that was found with
+        /// the current pattern, because then the pattern should stay.
+        /// </summary>
+        public (string Before, string Text)? GetSelectedText()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var selected = OpenDocument.GetCurrent()?.GetSelectedText();
+            return selected is { } s && selectedMatch == (getInput(), s.Text) ? null : selected;
         }
 
         /// <summary>

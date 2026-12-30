@@ -142,6 +142,15 @@ namespace RegexerVsix
             findTextBox.Text = find;
         }
 
+        /// <summary>Fills in the Find box. The user can undo it.</summary>
+        public void SetFindPattern(string find)
+        {
+            if (findTextBox.Text != find) findTextBox.Text = find;
+            findTextBox.GoEnd();
+        }
+
+        public void FocusFindBox() => findTextBox.Focus();
+
         /// <summary>The name of the chosen template, or null if there isn't one.</summary>
         public string? TemplateName
         {

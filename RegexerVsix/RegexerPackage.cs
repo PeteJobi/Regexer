@@ -31,7 +31,11 @@ namespace RegexerVsix
         }
 
         private void ShowRegexerWindow(object sender, EventArgs e) =>
-            JoinableTaskFactory.RunAsync(() => ShowToolWindowAsync(typeof(RegexerToolWindow), 0, true, DisposalToken))
-                .FileAndForget("Regexer/ShowWindow");
+            JoinableTaskFactory.RunAsync(async () =>
+            {
+                await JoinableTaskFactory.SwitchToMainThreadAsync(DisposalToken);
+                var hadFocus = FindToolWindow(typeof(RegexerToolWindow), 0, false) is RegexerToolWindow { HasFocus: true };
+                if (await ShowToolWindowAsync(typeof(RegexerToolWindow), 0, true, DisposalToken) is RegexerToolWindow window) window.OnOpened(!hadFocus);
+            }).FileAndForget("Regexer/ShowWindow");
     }
 }
