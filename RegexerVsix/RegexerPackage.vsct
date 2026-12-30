@@ -18,9 +18,9 @@
     </Buttons>
   </Commands>
 
-  <!-- Users can change it in Visual Studio's options, under Keyboard. The command is called View.Regexer there. -->
+  <!-- Users can change it in Visual Studio's options, under Keyboard. The command is called View.Regexer there. Some other programs take Shift+Alt+R for all of Windows. -->
   <KeyBindings>
-    <KeyBinding guid="guidRegexerCommands" id="cmdidShowRegexerWindow" editor="guidVSStd97" key1="R" mod1="Shift Alt"/>
+    <KeyBinding guid="guidRegexerCommands" id="cmdidShowRegexerWindow" editor="guidVSStd97" key1="X" mod1="Shift Alt"/>
   </KeyBindings>
 
   <!-- These must match the values in RegexerPackage.cs. -->
