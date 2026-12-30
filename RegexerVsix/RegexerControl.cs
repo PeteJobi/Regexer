@@ -5,7 +5,7 @@ using RegexerControls;
 
 namespace RegexerVsix
 {
-    internal enum SearchScope { Document, Selection }
+    internal enum SearchScope { Document, Selection, Project, Solution, FileFolder, ChosenFolder }
 
     /// <summary>The contents of the Regexer window.</summary>
     internal sealed class RegexerControl : UserControl
@@ -18,8 +18,11 @@ namespace RegexerVsix
             Name = "Templates", AccessibleName = "Templates", DropDownStyle = ComboBoxStyle.DropDownList, Anchor = AnchorStyles.Left | AnchorStyles.Right
         };
         private readonly Button saveTemplateButton, deleteTemplateButton, templatesFolderButton;
-        private readonly ComboBox scopeList = new() { Name = "Scope", AccessibleName = "Scope", DropDownStyle = ComboBoxStyle.DropDownList, Width = 140 };
-        private readonly Button useSelectionButton;
+        private readonly ComboBox scopeList = new() { Name = "Scope", AccessibleName = "Scope", DropDownStyle = ComboBoxStyle.DropDownList, Width = 150 };
+        private readonly Button useSelectionButton, stopButton;
+        private readonly Label scopeNameLabel = new() { Name = "Scope name", AutoSize = false, AutoEllipsis = true, Dock = DockStyle.Fill, Height = 18, Visible = false, Margin = new Padding(3, 3, 3, 0) };
+        private readonly TextBox fileTypesTextBox = new() { Name = "File types", AccessibleName = "File types", Width = 120 };
+        private readonly CheckBox includeSubfoldersCheckBox, keepFilesOpenCheckBox;
         private readonly ToolTip toolTip = new();
         private readonly CheckBox ignoreCasingCheckBox, exactWhitespaceCheckBox;
         private readonly Label statusLabel = new() { Name = "Status", AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(3, 3, 3, 6) };
@@ -30,6 +33,7 @@ namespace RegexerVsix
         /// <summary>Only for changes by the user.</summary>
         public event EventHandler? ScopeChanged;
         public event EventHandler? UseSelectionClicked;
+        public event EventHandler? StopClicked;
         public event EventHandler? TemplateListOpening;
         /// <summary>Only for changes by the user.</summary>
         public event EventHandler? TemplateChosen;
@@ -43,7 +47,7 @@ namespace RegexerVsix
 
         public RegexerControl()
         {
-            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 10 };
+            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 12 };
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
             templateList.DropDown += (_, _) => TemplateListOpening?.Invoke(this, EventArgs.Empty);
@@ -80,24 +84,48 @@ namespace RegexerVsix
             var options = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, Margin = Padding.Empty };
             options.Controls.AddRange([ignoreCasingCheckBox, exactWhitespaceCheckBox]);
 
-            scopeList.Items.AddRange(["Current document", "Current selection"]); //In the same order as SearchScope
+            scopeList.Items.AddRange(["Current document", "Current selection", "Current project", "Entire solution", "Current file's folder", "Choose folder..."]); //In the same order as SearchScope
             scopeList.SelectedIndex = 0;
             useSelectionButton = CreateButton("Use selection", () => UseSelectionClicked?.Invoke(this, EventArgs.Empty));
             useSelectionButton.Visible = false;
             toolTip.SetToolTip(useSelectionButton, "Search the text that's selected now instead");
-            scopeList.SelectedIndexChanged += (_, _) => useSelectionButton.Visible = Scope == SearchScope.Selection;
             scopeList.SelectionChangeCommitted += (_, _) => ScopeChanged?.Invoke(this, EventArgs.Empty);
             var scope = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, Margin = Padding.Empty };
             scope.Controls.AddRange([new Label { Text = "Search in", AutoSize = true, Margin = new Padding(3, 7, 3, 0) }, scopeList, useSelectionButton]);
+
+            includeSubfoldersCheckBox = CreateCheckBox("Include subfolders");
+            keepFilesOpenCheckBox = CreateCheckBox("Keep changed files open");
+            toolTip.SetToolTip(keepFilesOpenCheckBox, "Replace all opens the files it changes and leaves them unsaved, so you can check or undo the changes. Otherwise, files that aren't open are saved straight away.");
+            toolTip.SetToolTip(fileTypesTextBox, "Such as *.cs;*.txt. Leave it empty for all files.");
+            fileTypesTextBox.TextChanged += (_, _) => OptionsChanged?.Invoke(this, EventArgs.Empty);
+            fileTypesTextBox.KeyDown += (_, e) =>
+            {
+                if (e.KeyData != (Keys.Control | Keys.A)) return;
+                fileTypesTextBox.SelectAll();
+                e.SuppressKeyPress = true;
+            };
+            var fileOptions = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, Margin = Padding.Empty, Visible = false };
+            fileOptions.Controls.AddRange([new Label { Text = "File types", AutoSize = true, Margin = new Padding(3, 6, 3, 0) }, fileTypesTextBox, includeSubfoldersCheckBox, keepFilesOpenCheckBox]);
+            scopeList.SelectedIndexChanged += (_, _) =>
+            {
+                useSelectionButton.Visible = Scope == SearchScope.Selection;
+                scopeNameLabel.Visible = fileOptions.Visible = Scope >= SearchScope.Project;
+                includeSubfoldersCheckBox.Visible = Scope >= SearchScope.FileFolder;
+            };
 
             findPreviousButton = CreateButton("Find previous", () => FindPreviousClicked?.Invoke(this, EventArgs.Empty));
             findNextButton = CreateButton("Find next", () => FindNextClicked?.Invoke(this, EventArgs.Empty));
             replaceButton = CreateButton("Replace", () => ReplaceClicked?.Invoke(this, EventArgs.Empty));
             replaceAllButton = CreateButton("Replace all", () => ReplaceAllClicked?.Invoke(this, EventArgs.Empty));
+            stopButton = CreateButton("Stop", () => StopClicked?.Invoke(this, EventArgs.Empty));
+            stopButton.Visible = false;
             var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, Margin = Padding.Empty };
-            buttons.Controls.AddRange([findPreviousButton, findNextButton, replaceButton, replaceAllButton]);
-            for (var i = 0; i < 4; i++) layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            buttons.Controls.AddRange([findPreviousButton, findNextButton, replaceButton, replaceAllButton, stopButton]);
+            for (var i = 0; i < 6; i++) layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             layout.Controls.Add(scope);
+            //The table moves controls that are hidden at first, unless they have a row number
+            layout.Controls.Add(scopeNameLabel, 0, 7);
+            layout.Controls.Add(fileOptions, 0, 8);
             layout.Controls.Add(options);
             layout.Controls.Add(buttons);
             layout.Controls.Add(statusLabel);
@@ -136,7 +164,40 @@ namespace RegexerVsix
 
         private void UpdateDeleteButton() => deleteTemplateButton.Enabled = TemplateName != null;
 
-        public SearchScope Scope => (SearchScope)scopeList.SelectedIndex;
+        public SearchScope Scope
+        {
+            get => (SearchScope)scopeList.SelectedIndex;
+            set => scopeList.SelectedIndex = (int)value;
+        }
+
+        /// <summary>Shows which project or folder is being searched.</summary>
+        public void SetScopeName(string name)
+        {
+            scopeNameLabel.Text = name;
+            toolTip.SetToolTip(scopeNameLabel, name);
+        }
+
+        public string FileTypes
+        {
+            get => fileTypesTextBox.Text;
+            set => fileTypesTextBox.Text = value;
+        }
+
+        public bool IncludeSubfolders
+        {
+            get => includeSubfoldersCheckBox.Checked;
+            set => includeSubfoldersCheckBox.Checked = value;
+        }
+
+        public bool KeepFilesOpen
+        {
+            get => keepFilesOpenCheckBox.Checked;
+            set => keepFilesOpenCheckBox.Checked = value;
+        }
+
+        public void ShowStopButton(bool isVisible) => stopButton.Visible = isVisible;
+
+        public bool IsFileTypesTextBox(IntPtr handle) => fileTypesTextBox.IsHandleCreated && fileTypesTextBox.Handle == handle;
 
         public bool IgnoreCasing
         {
@@ -154,7 +215,7 @@ namespace RegexerVsix
 
         /// <summary>Prevents another search from starting while one is running.</summary>
         public void SetBusy(bool isBusy) =>
-            scopeList.Enabled = useSelectionButton.Enabled = findPreviousButton.Enabled = findNextButton.Enabled = replaceButton.Enabled = replaceAllButton.Enabled = !isBusy;
+            scopeList.Enabled = fileTypesTextBox.Enabled = includeSubfoldersCheckBox.Enabled = keepFilesOpenCheckBox.Enabled = useSelectionButton.Enabled = findPreviousButton.Enabled = findNextButton.Enabled = replaceButton.Enabled = replaceAllButton.Enabled = !isBusy;
 
         private static Button CreateButton(string text, Action onClick)
         {
@@ -165,7 +226,7 @@ namespace RegexerVsix
 
         private CheckBox CreateCheckBox(string text)
         {
-            var checkBox = new CheckBox { Name = text, Text = text, AutoSize = true };
+            var checkBox = new ThemedCheckBox { Name = text, Text = text, AutoSize = true };
             checkBox.Click += (_, _) => OptionsChanged?.Invoke(this, EventArgs.Empty);
             return checkBox;
         }

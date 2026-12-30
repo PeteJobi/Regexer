@@ -1,3 +1,4 @@
+using System.IO;
 using System.Text.RegularExpressions;
 using System.Windows.Threading;
 using Microsoft.VisualStudio;
@@ -14,11 +15,13 @@ namespace RegexerVsix
     /// Finds and highlights the matches in the current document, and does it again when the pattern, the document or the current tab
     /// changes. Only for use on the main thread. The searches themselves run in the background.
     /// </summary>
-    internal sealed class LiveSearch : IVsSelectionEvents, IDisposable
+    internal sealed partial class LiveSearch : IVsSelectionEvents, IDisposable
     {
         private static readonly TimeSpan LiveTimeout = TimeSpan.FromSeconds(3), ButtonTimeout = TimeSpan.FromSeconds(10);
         private readonly Func<FindInput> getInput;
+        private readonly Func<FileFilter> getFilter;
         private readonly Action<string> showStatus;
+        private readonly Action<bool> showStopButton;
         private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(250) }; //Waits for a pause in the typing
         private Task lastSearch = Task.CompletedTask;
         private CancellationTokenSource cancellation = new();
@@ -38,11 +41,18 @@ namespace RegexerVsix
             public string? Error => error;
         }
 
-        public LiveSearch(Func<FindInput> getInput, Action<string> showStatus)
+        /// <param name="getFilter">Gets the filter for scopes with several files.</param>
+        /// <param name="showStopButton">Shows or hides the button for <see cref="StopFiles"/>.</param>
+        public LiveSearch(Func<FindInput> getInput, Func<FileFilter> getFilter, Action<string> showStatus, Action<bool> showStopButton)
         {
             this.getInput = getInput;
+            this.getFilter = getFilter;
             this.showStatus = showStatus;
-            timer.Tick += (_, _) => Search();
+            this.showStopButton = showStopButton;
+            timer.Tick += (_, _) =>
+            {
+                if (filesCancellation == null) Search(); //Otherwise, its message would hide the progress. The timer tries again.
+            };
         }
 
         public void Start()
@@ -63,6 +73,7 @@ namespace RegexerVsix
             selectionMonitor = null;
             timer.Stop();
             cancellation.Cancel();
+            StopFiles();
             Watch(null);
         }
 
@@ -84,7 +95,14 @@ namespace RegexerVsix
         public void UseDocument()
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            SetRange(false, null);
+            SetScope(false, null, null);
+        }
+
+        /// <summary>Searches several files, one at a time.</summary>
+        public void UseFiles(FileScope scope)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            SetScope(false, null, scope);
         }
 
         /// <summary>Searches only the text that's selected now. It's remembered, because finding a match changes the selection.</summary>
@@ -93,14 +111,15 @@ namespace RegexerVsix
             ThreadHelper.ThrowIfNotOnUIThread();
             var selected = OpenDocument.GetCurrent()?.GetSelectedRange();
             if (selected == null && range != null) showStatus(NothingSelected); //Keeps the previous range
-            else SetRange(true, selected);
+            else SetScope(true, selected, null);
         }
 
-        private void SetRange(bool isSelectionOnly, ITrackingSpan? range)
+        private void SetScope(bool isSelectionOnly, ITrackingSpan? range, FileScope? files)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             this.isSelectionOnly = isSelectionOnly;
             this.range = range;
+            this.files = files;
             result = null;
             if (selectionMonitor == null) return;
             GetDocument()?.Highlight([]); //Shows the new range even if the search is slow
@@ -118,7 +137,17 @@ namespace RegexerVsix
         public async Task<string> SelectAsync(bool forward)
         {
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-            return await PrepareAsync() ?? DescribeMatch(result!.Document.Select(result.Matches, forward));
+            if (files != null) return (await SelectInFilesAsync(files, forward)).Message;
+            return await PrepareAsync() ?? SelectInDocument(forward);
+        }
+
+        /// <summary>Selects the next or previous match in the current document, and goes around at its ends. There must be a match.</summary>
+        private string SelectInDocument(bool forward)
+        {
+            var (document, matches) = (result!.Document, result.Matches);
+            var index = document.FindNext(matches, forward) ?? (forward ? 0 : matches.Length - 1);
+            document.Select(matches[index]);
+            return DescribeMatch(index);
         }
 
         /// <summary>
@@ -129,19 +158,25 @@ namespace RegexerVsix
         public async Task<string> ReplaceAsync(string replace)
         {
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-            if (await PrepareAsync() is { } problem) return problem;
+            if (await PrepareAsync() is { } problem) return files != null ? (await SelectInFilesAsync(files, true)).Message : problem;
             var document = result!.Document;
-            if (document.IndexAtCursor(result.Matches) is not { } index) return DescribeMatch(document.Select(result.Matches, true));
+            if (document.IndexAtCursor(result.Matches) is not { } index)
+                return files != null ? (await SelectInFilesAsync(files, true)).Message : SelectInDocument(true);
 
             //The live search doesn't know the replacements. This has to include all the matches, because they can depend on each other.
-            var (matches, error) = await FindAsync(document, result.Input, replace, ButtonTimeout, CancellationToken.None);
+            var (matches, error) = await FindAsync(document.Text, document.LineEnding, result.Input, replace, ButtonTimeout, CancellationToken.None);
             if (error != null) return error;
             if (document.HasChanged || index >= matches.Length) return DocumentChanged;
             if (!document.Replace(matches[index])) return CantEdit;
+            if (files != null)
+            {
+                var next = await SelectInFilesAsync(files, true);
+                return (next.IsFound ? "Replaced. Next: " : "Replaced. ") + next.Message;
+            }
             await SearchAsync(ButtonTimeout, false);
             if (!IsUpToDate() || result!.Error != null) return "Replaced";
             if (result.Matches.Length == 0) return "Replaced. There are no more matches.";
-            return "Replaced. Next: " + DescribeMatch(result.Document.Select(result.Matches, true));
+            return "Replaced. Next: " + SelectInDocument(true);
         }
 
         /// <summary>Makes sure that there's an up-to-date result with matches.</summary>
@@ -156,16 +191,16 @@ namespace RegexerVsix
             return result!.Matches.Length == 0 ? result.Error ?? NoMatches : null;
         }
 
-        /// <summary>Replaces all the matches in the current document, and returns a message about it.</summary>
+        /// <summary>Replaces all the matches in the current document or selection, and returns a message about it.</summary>
         public async Task<string> ReplaceAllAsync(string replace)
         {
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
             var input = getInput();
             var document = GetDocument();
             if (GetProblem(input, document) is { } problem) return problem;
-            var (matches, error) = await FindAsync(document!, input, replace, ButtonTimeout, CancellationToken.None);
+            var (matches, error) = await FindAsync(document!.Text, document.LineEnding, input, replace, ButtonTimeout, CancellationToken.None);
             if (matches.Length == 0) return error ?? NoMatches;
-            if (document!.HasChanged) return DocumentChanged;
+            if (document.HasChanged) return DocumentChanged;
             if (!document.ReplaceAll(matches)) return CantEdit;
             await SearchAsync(LiveTimeout, false); //Now, so that a later one doesn't hide the message
             return matches.Length == 1 ? "Replaced 1 match" : $"Replaced {matches.Length} matches";
@@ -174,11 +209,13 @@ namespace RegexerVsix
         /// <summary>Gets a message about what's missing for a search, or null if nothing is.</summary>
         private string? GetProblem(FindInput input, OpenDocument? document) =>
             document == null ? "Open a text document first."
+            : files != null && (document.Path == null || !files.Contains(document.Path, getFilter())) ? NotInScope
             : isSelectionOnly && !document.HasRange ? NothingSelected
             : input.Pattern.Length == 0 ? "Type something to find first."
             : null;
 
         private const string NothingSelected = "Select some text in this document, then click Use selection.";
+        private const string NotInScope = "This document isn't one of the files to search. Find next goes to the first match after it.";
         private const string NoMatches = "No matches found";
         private const string TooSlow = "The search took too long, so it was stopped.";
         private const string CantEdit = "Nothing was replaced, because the document can't be edited.";
@@ -207,7 +244,7 @@ namespace RegexerVsix
             {
                 result = null;
                 document?.Highlight([]);
-                if (updateStatus) showStatus(problem == NothingSelected ? problem : "");
+                if (updateStatus) showStatus(problem is NothingSelected or NotInScope ? problem : "");
                 return;
             }
 
@@ -226,19 +263,18 @@ namespace RegexerVsix
             async Task<(RegexerMatchPair[] Matches, string? Error)> FindAfterAsync(Task previous)
             {
                 await previous;
-                return token.IsCancellationRequested ? ([], null) : await FindAsync(document, input, "", timeout, token);
+                return token.IsCancellationRequested ? ([], null) : await FindAsync(document.Text, document.LineEnding, input, "", timeout, token);
             }
         }
 
         /// <summary>Runs Regexer in the background, so that Visual Studio doesn't freeze.</summary>
-        private static async Task<(RegexerMatchPair[] Matches, string? Error)> FindAsync(OpenDocument document, FindInput input, string replace, TimeSpan timeout, CancellationToken token)
+        private static async Task<(RegexerMatchPair[] Matches, string? Error)> FindAsync(string text, string lineEnding, FindInput input, string replace, TimeSpan timeout, CancellationToken token)
         {
             var regexer = new Regexer();
             regexer.SetIgnoreCasing(input.IgnoreCasing);
             regexer.SetExactWhiteSpace(input.ExactWhitespace);
             regexer.SetRegexTimeout(timeout);
-            regexer.SetFallbackLineEnding(document.LineEnding);
-            var text = document.Text;
+            regexer.SetFallbackLineEnding(lineEnding);
             try
             {
                 return ((await regexer.AutoRegexAsync(text, input.Pattern, replace, token)).Matches ?? [], null);
@@ -258,10 +294,13 @@ namespace RegexerVsix
             if (result == null) return;
             if (result.Matches.Length == 0) showStatus(result.Error ?? NoMatches);
             else if (result.Document.IndexAtCursor(result.Matches) is { } index) showStatus(DescribeMatch(index));
-            else showStatus(result.Matches.Length == 1 ? "1 match" : $"{result.Matches.Length} matches");
+            else showStatus((result.Matches.Length == 1 ? "1 match" : $"{result.Matches.Length} matches") + InFile);
         }
 
-        private string DescribeMatch(int index) => $"Match {index + 1} of {result!.Matches.Length}";
+        private string DescribeMatch(int index) => $"Match {index + 1} of {result!.Matches.Length}{InFile}";
+
+        //With several files, the count is only for the current one
+        private string InFile => files != null && result?.Document.Path is { } path ? " in " + Path.GetFileName(path) : "";
 
         /// <summary>Follows the edits and cursor of this document instead of the previous one, which loses its highlights.</summary>
         private void Watch(OpenDocument? document)

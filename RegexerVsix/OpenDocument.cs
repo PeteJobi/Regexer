@@ -36,6 +36,9 @@ namespace RegexerVsix
         /// <summary>The text to search, as it was when this object was created. The matches' positions are relative to it.</summary>
         public string Text => snapshot.GetText(searched);
 
+        /// <summary>The file's path. Null if the text isn't from a file.</summary>
+        public string? Path => buffer.Properties.TryGetProperty(typeof(ITextDocument), out ITextDocument document) ? document.FilePath : null;
+
         /// <summary>Whether <see cref="Text"/> is only the range that was given to <see cref="GetCurrent"/>. False if the range is in another document.</summary>
         public bool HasRange { get; }
 
@@ -78,15 +81,20 @@ namespace RegexerVsix
         //The editor can have a different theme from the rest of Visual Studio, so this looks at the editor itself
         private bool IsDark => view.Background is SolidColorBrush { Color: var c } && 0.299 * c.R + 0.587 * c.G + 0.114 * c.B < 128;
 
+        /// <summary>Gets the current tab, even if a tool window has the focus. Null if there isn't one.</summary>
+        public static IVsWindowFrame? GetCurrentFrame()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            return Package.GetGlobalService(typeof(SVsShellMonitorSelection)) is IVsMonitorSelection selection &&
+                ErrorHandler.Succeeded(selection.GetCurrentElementValue((uint)VSConstants.VSSELELEMID.SEID_DocumentFrame, out var value)) ? value as IVsWindowFrame : null;
+        }
+
         /// <summary>Gets the document in the current tab, even if a tool window has the focus. Null if it isn't a text document.</summary>
         /// <param name="range">The only part to search, if it's in this document.</param>
         public static OpenDocument? GetCurrent(ITrackingSpan? range = null)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            if (Package.GetGlobalService(typeof(SVsShellMonitorSelection)) is not IVsMonitorSelection selection ||
-                Package.GetGlobalService(typeof(SComponentModel)) is not IComponentModel components) return null;
-            if (ErrorHandler.Failed(selection.GetCurrentElementValue((uint)VSConstants.VSSELELEMID.SEID_DocumentFrame, out var value)) ||
-                value is not IVsWindowFrame frame) return null;
+            if (GetCurrentFrame() is not { } frame || Package.GetGlobalService(typeof(SComponentModel)) is not IComponentModel components) return null;
             if (VsShellUtilities.GetTextView(frame) is not { } textView) return null;
             var view = components.GetService<IVsEditorAdaptersFactoryService>().GetWpfTextView(textView);
             return view == null ? null : new OpenDocument(view, components, range);
@@ -109,25 +117,25 @@ namespace RegexerVsix
         /// <summary>Gets the match's position in the whole document.</summary>
         private Span GetSpan(RegexerMatchPair match) => new(searched.Start + match.InputMatch.Index, match.InputMatch.Length);
 
-        /// <summary>Selects the first match after the current selection, or the last one before it. Goes around at the ends of the document.</summary>
-        /// <returns>The index of the match.</returns>
-        public int Select(RegexerMatchPair[] matches, bool forward)
+        /// <summary>Gets the index of the first match after the current selection, or of the last one before it. Null if there isn't one.</summary>
+        public int? FindNext(RegexerMatchPair[] matches, bool forward)
         {
             var selection = GetSelection();
             var index = forward
                 ? Array.FindIndex(matches, m => GetSpan(m).Start >= selection.End && !IsSelected(m, selection))
                 : Array.FindLastIndex(matches, m => GetSpan(m).End <= selection.Start && !IsSelected(m, selection));
-            if (index < 0) index = forward ? 0 : matches.Length - 1;
+            return index < 0 ? null : index;
+        }
 
-            var match = new SnapshotSpan(snapshot, GetSpan(matches[index]));
-            var inView = view.BufferGraph.MapUpToBuffer(match, SpanTrackingMode.EdgeInclusive, view.TextBuffer);
-            if (inView.Count == 0) return index;
+        public void Select(RegexerMatchPair match)
+        {
+            var inView = view.BufferGraph.MapUpToBuffer(new SnapshotSpan(snapshot, GetSpan(match)), SpanTrackingMode.EdgeInclusive, view.TextBuffer);
+            if (inView.Count == 0) return;
             var span = new SnapshotSpan(inView[0].Start, inView[inView.Count - 1].End);
             components.GetService<IOutliningManagerService>().GetOutliningManager(view)?.ExpandAll(span, _ => true);
             view.Selection.Select(span, false);
             view.Caret.MoveTo(span.End);
             view.ViewScroller.EnsureSpanVisible(span, EnsureSpanVisibleOptions.ShowStart);
-            return index;
         }
 
         /// <summary>Gets the index of the match that's selected or has the cursor in it. Null if there isn't one.</summary>
@@ -165,15 +173,22 @@ namespace RegexerVsix
         /// <returns>Whether it worked. If not, some of the document can't be edited, and nothing was replaced.</returns>
         public bool ReplaceAll(RegexerMatchPair[] matches) => Replace(matches, "Regexer replace all");
 
-        private bool Replace(RegexerMatchPair[] matches, string undoName)
+        private bool Replace(RegexerMatchPair[] matches, string undoName) => Replace(buffer, matches, searched.Start, undoName, view);
+
+        /// <summary>Replaces the matches in a document that doesn't have to be in the current tab, as one undo step.</summary>
+        /// <returns>Whether it worked. If not, some of the document can't be edited, and nothing was replaced.</returns>
+        public static bool ReplaceAll(ITextBuffer buffer, RegexerMatchPair[] matches) => Replace(buffer, matches, 0, "Regexer replace all", null);
+
+        private static bool Replace(ITextBuffer buffer, RegexerMatchPair[] matches, int start, string undoName, IWpfTextView? view)
         {
+            if (Package.GetGlobalService(typeof(SComponentModel)) is not IComponentModel components) return false;
             var history = components.GetService<ITextBufferUndoManagerProvider>().GetTextBufferUndoManager(buffer).TextBufferUndoHistory;
             using var transaction = history.CreateTransaction(undoName);
             //Makes undo put the cursor and selection back where they were. In files with several languages, the view has its own undo history.
-            if (view.TextBuffer == buffer) components.GetService<IEditorOperationsFactoryService>().GetEditorOperations(view).AddBeforeTextBufferChangePrimitive();
+            if (view?.TextBuffer == buffer) components.GetService<IEditorOperationsFactoryService>().GetEditorOperations(view).AddBeforeTextBufferChangePrimitive();
             using var edit = buffer.CreateEdit();
             foreach (var match in matches)
-                if (!edit.Replace(GetSpan(match), match.OutputMatch.Text)) return false;
+                if (!edit.Replace(start + match.InputMatch.Index, match.InputMatch.Length, match.OutputMatch.Text)) return false;
             edit.Apply();
             if (edit.Canceled) return false;
             transaction.Complete();

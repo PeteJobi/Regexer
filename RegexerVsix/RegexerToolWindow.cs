@@ -1,3 +1,4 @@
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using System.Windows.Forms.Integration;
@@ -13,6 +14,7 @@ namespace RegexerVsix
         private readonly RegexerControl control = new();
         private readonly WindowsFormsHost host;
         private readonly LiveSearch search;
+        private SearchScope lastScope;
 
         public RegexerToolWindow() : base(null)
         {
@@ -25,20 +27,27 @@ namespace RegexerVsix
             ThreadHelper.ThrowIfNotOnUIThread();
             control.IgnoreCasing = Settings.Get(nameof(control.IgnoreCasing), false);
             control.ExactWhitespace = Settings.Get(nameof(control.ExactWhitespace), false);
-            search = new LiveSearch(() => (control.FindPattern, control.IgnoreCasing, control.ExactWhitespace), control.SetStatus);
+            control.FileTypes = Settings.Get(nameof(control.FileTypes), "");
+            control.IncludeSubfolders = Settings.Get(nameof(control.IncludeSubfolders), true);
+            control.KeepFilesOpen = Settings.Get(nameof(control.KeepFilesOpen), true);
+            search = new LiveSearch(() => (control.FindPattern, control.IgnoreCasing, control.ExactWhitespace),
+                () => new FileFilter(control.FileTypes, control.IncludeSubfolders), control.SetStatus, control.ShowStopButton);
             control.OptionsChanged += (_, _) =>
             {
                 ThreadHelper.ThrowIfNotOnUIThread();
                 Settings.Set(nameof(control.IgnoreCasing), control.IgnoreCasing);
                 Settings.Set(nameof(control.ExactWhitespace), control.ExactWhitespace);
+                Settings.Set(nameof(control.FileTypes), control.FileTypes);
+                Settings.Set(nameof(control.IncludeSubfolders), control.IncludeSubfolders);
+                Settings.Set(nameof(control.KeepFilesOpen), control.KeepFilesOpen);
                 search.SearchSoon();
             };
             control.ScopeChanged += (_, _) =>
             {
                 ThreadHelper.ThrowIfNotOnUIThread();
-                if (control.Scope == SearchScope.Selection) search.UseSelection();
-                else search.UseDocument();
+                ChangeScope();
             };
+            control.StopClicked += (_, _) => search.StopFiles();
             control.UseSelectionClicked += (_, _) =>
             {
                 ThreadHelper.ThrowIfNotOnUIThread();
@@ -48,7 +57,7 @@ namespace RegexerVsix
             control.FindPreviousClicked += (_, _) => Run(() => search.SelectAsync(false));
             control.FindNextClicked += (_, _) => Run(() => search.SelectAsync(true));
             control.ReplaceClicked += (_, _) => Run(() => search.ReplaceAsync(control.ReplacePattern));
-            control.ReplaceAllClicked += (_, _) => Run(() => search.ReplaceAllAsync(control.ReplacePattern));
+            control.ReplaceAllClicked += (_, _) => Run(() => search.ReplaceAllInFilesAsync(control.ReplacePattern, control.KeepFilesOpen));
             _ = new Templates(control); //The control's events keep it alive
             //The document is only highlighted while this window is showing
             host.IsVisibleChanged += (_, _) =>
@@ -57,6 +66,35 @@ namespace RegexerVsix
                 if (host.IsVisible) search.Start();
                 else search.Stop();
             };
+        }
+
+        /// <summary>Uses the scope that the user chose, or goes back to the previous one if it can't be used.</summary>
+        private void ChangeScope()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (control.Scope == SearchScope.Document) search.UseDocument();
+            else if (control.Scope == SearchScope.Selection) search.UseSelection();
+            else
+            {
+                var folder = OpenDocument.GetCurrent()?.Path is { } path ? Path.GetDirectoryName(path) : null;
+                var (files, problem) = control.Scope switch
+                {
+                    SearchScope.Project => ((FileScope?)ProjectScope.GetCurrentProject(), "Open a file from a project first."),
+                    SearchScope.Solution => (ProjectScope.GetSolution(), "Open a solution first."),
+                    SearchScope.FileFolder => (string.IsNullOrEmpty(folder) ? null : new FolderScope(folder), "Open a file from the folder first."),
+                    SearchScope.ChosenFolder => (Dialogs.ChooseFolder("Choose the folder to search", folder) is { } chosen ? new FolderScope(chosen) : null, null),
+                    _ => throw new InvalidOperationException()
+                };
+                if (files == null)
+                {
+                    control.Scope = lastScope;
+                    if (problem != null) control.SetStatus(problem);
+                    return;
+                }
+                control.SetScopeName(files.Name);
+                search.UseFiles(files);
+            }
+            lastScope = control.Scope;
         }
 
         /// <summary>Runs one of the buttons' actions, and shows the message that it returns.</summary>
@@ -93,6 +131,11 @@ namespace RegexerVsix
         /// </summary>
         protected override bool PreProcessMessage(ref Message m)
         {
+            if (control.IsFileTypesTextBox(m.HWnd) && (int)m.WParam is not ((int)Keys.Tab or (int)Keys.Enter) && KeyRouter.BelongsToTextBox(m, false))
+            {
+                KeyRouter.SendToTextBox(m);
+                return true;
+            }
             if (control.GetPatternTextBox(m.HWnd) is not { } textBox) return base.PreProcessMessage(ref m);
             if (!KeyRouter.BelongsToTextBox(m, control.IsSuggesting(textBox))) return false;
             KeyRouter.SendToTextBox(m);

@@ -19,10 +19,17 @@ namespace RegexerVsix
                 base.OnPaint(e);
                 return;
             }
-            var faded = Color.FromArgb((ForeColor.R + BackColor.R) / 2, (ForeColor.G + BackColor.G) / 2, (ForeColor.B + BackColor.B) / 2);
+            var faded = GetDisabledColor(this);
             e.Graphics.Clear(BackColor);
             ControlPaint.DrawBorder(e.Graphics, ClientRectangle, faded, ButtonBorderStyle.Solid);
             TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, faded, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        }
+
+        /// <summary>Gets a colour between the control's text and background.</summary>
+        public static Color GetDisabledColor(Control control)
+        {
+            var (text, back) = (control.ForeColor, control.BackColor);
+            return Color.FromArgb((text.R + back.R) / 2, (text.G + back.G) / 2, (text.B + back.B) / 2);
         }
     }
 }
