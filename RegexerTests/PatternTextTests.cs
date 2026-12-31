@@ -35,8 +35,14 @@ namespace RegexerTests
         [InlineData("{\r\n«    a;\r\n    b;\r\n»}", "a;\r\nb;")] //Whole lines
         [InlineData("{\n«    a;\n    b;\n  »  c;\n}", "a;\nb;")]
         [InlineData("{\n«    a;\n»}", "a;")]
+        //Blank lines without the indentation
+        [InlineData("{\n    «a;\n\n    b;»\n}", "a;\n[[~]]\nb;")]
+        [InlineData("{\r\n«    a;\r\n\r\n\r\n    b;\r\n»}", "a;\r\n[[~]]\r\n[[~]]\r\nb;")]
+        [InlineData("{\n    «a;\n  \n    \n      \n    b;»\n}", "a;\n[[~]]  \n\n  \nb;")]
+        [InlineData("{\n    «[[a]] \\\n\n    b;»\n}", "\\[[a]] \\\\\n[[~]]\nb;")]
+        [InlineData("{\n«    a;\n\n»}", "a;\n[[~]]")]
         //These wouldn't match without the indentation
-        [InlineData("{\n    «a;\n\n    b;»\n}", "a;\n\n    b;")]
+        [InlineData("{\n    «a;\n\n}»", "a;\n\n}")]
         [InlineData("{\n    «a;\n}»", "a;\n}")]
         [InlineData("{\n\t«a;\n    b;»\n}", "a;\n    b;")]
         [InlineData("    x = «a +\n    b;»", "a +\n    b;")]
