@@ -290,7 +290,7 @@ namespace RegexerV2
                     length += outputLineEnding.Length;
                     if(hasNewLine || hasMl)
                     {
-                        patternBuilder.Append(match.Groups[PrefixSpaceLabel].Value);
+                        patternBuilder.Append(match.Groups[PrefixSpaceLabel].ValueSpan);
                         length += match.Groups[PrefixSpaceLabel].Length;
                     }
                     if(c == '\r') i++; //skip \n
@@ -855,7 +855,7 @@ namespace RegexerV2
                     var modifier = pattern.AsSpan(children[0].Index, children[0].Length);
 
                     var hasCapture = TryGetCapture(out var capture);
-                    if ((modifier is not "o" || !hasCapture || capture.Value == string.Empty) && (modifier is not "oi" || (hasCapture && capture.Value != string.Empty)))
+                    if ((modifier is not "o" || !hasCapture || capture.ValueSpan.IsEmpty) && (modifier is not "oi" || (hasCapture && !capture.ValueSpan.IsEmpty)))
                     {
                         for (var i = 2; i < children.Count - 1; i++)
                         {
@@ -980,7 +980,7 @@ namespace RegexerV2
             if (children.Count > sortIndex && children[sortIndex].Name == TokenName.MatchMultipleReorder)
             {
                 singleLineIndex = 8;
-                GetMatchMultipleOrderIndices((ComplexToken)children[sortIndex], matchCaptureData, label, inputCaptures, ref order);
+                GetMatchMultipleOrderIndices(pattern, (ComplexToken)children[sortIndex], matchCaptureData, label, inputCaptures, ref order);
             }
 
             var totalLength = 0;
@@ -1065,7 +1065,7 @@ namespace RegexerV2
             return low;
         }
 
-        private void GetMatchMultipleOrderIndices(ComplexToken reorderToken, MatchCaptureData matchCaptureData, string patternLabel, IList<Capture> captures, ref int[] order)
+        private void GetMatchMultipleOrderIndices(string pattern, ComplexToken reorderToken, MatchCaptureData matchCaptureData, string patternLabel, IList<Capture> captures, ref int[] order)
         {
             var sortParamsTokens = reorderToken.Children;
             var paramCaptures = new List<IList<string>>();
@@ -1078,8 +1078,9 @@ namespace RegexerV2
                     string captureLabel;
                     if (paramTokens.Count > 2)
                     {
-                        if (!matchCaptureData.Match.Groups.ContainsKey(paramTokens[2].Text)) continue;
-                        captureLabel = paramTokens[2].Text;
+                        var label = pattern.Substring(paramTokens[2].Index, paramTokens[2].Length);
+                        if (!matchCaptureData.Match.Groups.ContainsKey(label)) continue;
+                        captureLabel = label;
                         paramCaptures.Add(GetParamCaptures(captureLabel, patternMap[captureLabel].IsDigit));
                     }
                     else
@@ -1087,7 +1088,7 @@ namespace RegexerV2
                         captureLabel = patternLabel;
                         paramCaptures.Add([.. captures.Select(c => c.Value)]);
                     }
-                    sortParams.Add((sortParams.Count, paramTokens[0].Text == ">", patternMap[captureLabel].IsDigit));
+                    sortParams.Add((sortParams.Count, pattern.AsSpan(paramTokens[0].Index, paramTokens[0].Length) is ">", patternMap[captureLabel].IsDigit));
                 }
                 else
                 {
@@ -1162,7 +1163,7 @@ namespace RegexerV2
                             if (hasPrecedingNewLine) ProcessQuantifier(pattern, quantifierToken, ref quantifierOuter);
                             else ProcessQuantifierWithSeparator(pattern, quantifierToken, ref quantifierInner, ref quantifierOuter);
                         }
-                        else if (child.Text == "x") allowEmptyLines = true;
+                        else if (child.TextSpan is "x") allowEmptyLines = true;
                     }
                     extrasIndex += 2;
                 }
@@ -1240,7 +1241,7 @@ namespace RegexerV2
             if (children.Count > sortIndex && children[sortIndex].Name == TokenName.MatchMultipleReorder)
             {
                 singleLineIndex = indexOffset + 8;
-                GetMatchMultipleOrderIndices((ComplexToken)children[sortIndex], matchCaptureData, label, lineCaptures, ref order);
+                GetMatchMultipleOrderIndices(pattern, (ComplexToken)children[sortIndex], matchCaptureData, label, lineCaptures, ref order);
             }
 
             var totalLength = 0;
@@ -1405,7 +1406,7 @@ namespace RegexerV2
                 }
                 else
                 {
-                    patternBuilder.Append(inputMatch.Value);
+                    patternBuilder.Append(inputMatch.ValueSpan);
                     outputMatchData.Length += inputMatch.Length;
                 }
                 outputMatchData.Text = patternBuilder.ToString(outputMatchData.Index, outputMatchData.Length);

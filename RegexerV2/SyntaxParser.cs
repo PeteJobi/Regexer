@@ -21,7 +21,7 @@ namespace RegexerV2
                             if (input[i + index] != symbol.Value[i]) return (null, []);
                         }
 
-                        var result = new Token { Index = index, Length = symbol.Value.Length, Text = symbol.Value, Name = symbol.Name == TokenName.None ? TokenName.Symbol : symbol.Name };
+                        var result = new Token { Index = index, Length = symbol.Value.Length, Text = symbol.Value.AsMemory(), Name = symbol.Name == TokenName.None ? TokenName.Symbol : symbol.Name };
                         if (si < structure.Length - 1)
                         {
                             var parse = ParsePatternWithSuggestions(input, start, end, index + result.Length, structure, si + 1, withSuggestions);
@@ -39,7 +39,7 @@ namespace RegexerV2
                             if (input[i + index] != modifier.Value[i]) return (null, []);
                         }
 
-                        var result = new Token { Index = index, Length = modifier.Value.Length, Text = modifier.Value, Name = TokenName.Modifier };
+                        var result = new Token { Index = index, Length = modifier.Value.Length, Text = modifier.Value.AsMemory(), Name = TokenName.Modifier };
                         if (si < structure.Length - 1)
                         {
                             var parse = ParsePatternWithSuggestions(input, start, end, index + result.Length, structure, si + 1, withSuggestions);
@@ -85,7 +85,7 @@ namespace RegexerV2
                         if (subResults.Count == 0) return (null, suggestions);
                         var resultLength = subResults.Sum(t => t.Length);
                         var result = oneOrMore.Name == TokenName.None ? subResults
-                            : [new ComplexToken { Index = index, Length = resultLength, Children = subResults, Text = input.Substring(index, resultLength), Name = oneOrMore.Name }];
+                            : [new ComplexToken { Index = index, Length = resultLength, Children = subResults, Text = input.AsMemory(index, resultLength), Name = oneOrMore.Name }];
                         if (si < structure.Length - 1)
                         {
                             var parse = ParsePatternWithSuggestions(input, start, end, index + resultLength, structure, si + 1, withSuggestions);
@@ -102,7 +102,7 @@ namespace RegexerV2
                         if (subResults.AlreadyTyped == null) return subResults with { Suggestions = subResults.Suggestions };
                         var resultLength = subResults.AlreadyTyped.Sum(t => t.Length);
                         var result = and.Name == TokenName.None ? subResults.AlreadyTyped
-                            : [new ComplexToken { Index = index, Length = resultLength, Children = subResults.AlreadyTyped.ToList(), Text = input.Substring(index, resultLength), Name = and.Name }];
+                            : [new ComplexToken { Index = index, Length = resultLength, Children = subResults.AlreadyTyped.ToList(), Text = input.AsMemory(index, resultLength), Name = and.Name }];
                         if (si < structure.Length - 1)
                         {
                             var parse = ParsePatternWithSuggestions(input, start, end, index + resultLength, structure, si + 1, withSuggestions);
@@ -168,7 +168,7 @@ namespace RegexerV2
                         if (vary.Quantifier == StructureQuantifier.ONE_OR_MORE && length == 0) return (null, suggestions);
 
                         var result = vary.Name == TokenName.None ? subResults
-                            : [new ComplexToken { Index = index, Length = length, Children = subResults, Text = input.Substring(index, length), Name = vary.Name }];
+                            : [new ComplexToken { Index = index, Length = length, Children = subResults, Text = input.AsMemory(index, length), Name = vary.Name }];
                         if (si < structure.Length - 1)
                         {
                             var parse = ParsePatternWithSuggestions(input, start, end, index + length, structure, si + 1, withSuggestions);
@@ -220,7 +220,7 @@ namespace RegexerV2
 
                         return (Enumerable.Repeat(result, 1), suggestions);
 
-                        Token CreateToken() => new() { Index = index, Length = pos - index, Text = input.Substring(index, pos - index), Name = whitespace.Name };
+                        Token CreateToken() => new() { Index = index, Length = pos - index, Text = input.AsMemory(index, pos - index), Name = whitespace.Name };
                     }
                 case Anchor anchor:
                     {
@@ -365,7 +365,7 @@ namespace RegexerV2
                             return (null, suggestions);
                         }
 
-                        FreeTextToken CreateToken(int freeTextLength) => new() { Index = index, Length = freeTextLength, Text = input.Substring(index, freeTextLength), Name = freeText.Name, EscapeIndices = acceptedEscapeIndices };
+                        FreeTextToken CreateToken(int freeTextLength) => new() { Index = index, Length = freeTextLength, Text = input.AsMemory(index, freeTextLength), Name = freeText.Name, EscapeIndices = acceptedEscapeIndices };
 
                         bool CharAccepted(char currentChar)
                         {

@@ -781,9 +781,10 @@ namespace RegexerV2
         {
             public int Index { get; set; }
             public int Length { get; set; }
-            public string Text { get; set; }
+            internal ReadOnlyMemory<char> Text;
+            public ReadOnlySpan<char> TextSpan => Text.Span;
             public TokenName Name { get; set; }
-            public override string ToString() => Text;
+            public override string ToString() => Text.Span.ToString();
         }
         public class FreeTextToken: Token
         {
