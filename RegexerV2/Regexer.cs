@@ -14,6 +14,8 @@ namespace RegexerV2
         private TimeSpan regexTimeout = Regex.InfiniteMatchTimeout;
         private bool hasNewLine, hasMl, hasSol;
         private const string PrefixSpaceLabel = "__space__";
+        private const string NewLine = "\r?\n";
+        private const string NewLineWithPrefixSpace = $"{NewLine}\\k<{PrefixSpaceLabel}>";
         private string _fallbackLineEnding = Environment.NewLine;
         private string outputLineEnding = Environment.NewLine;
         private readonly StringBuilder patternBuilder = new();
@@ -317,7 +319,7 @@ namespace RegexerV2
                 var c = pattern[i];
                 if (c == '\n' || (c == '\r' && i < pattern.Length - 1 && pattern[i + 1] == '\n'))
                 {
-                    patternBuilder.Append("\r?\n");
+                    patternBuilder.Append(NewLine);
                     if (c == '\r') i++; //skip \n
                     continue;
                 }
@@ -325,8 +327,6 @@ namespace RegexerV2
                 patternBuilder.Append(c);
             }
         }
-
-        private const string NewLineWithPrefixSpace = $"\r?\n\\k<{PrefixSpaceLabel}>";
 
         private void ProcessFindKeyPattern(string pattern, ComplexToken keyPatternToken)
         {
@@ -337,7 +337,7 @@ namespace RegexerV2
                     hasSol = true;
                     return;
                 case "$":
-                    patternBuilder.Append(@"(?=($|\r?\n))");
+                    patternBuilder.Append($"(?=($|{NewLine}))");
                     return;
             }
         }
@@ -1115,7 +1115,7 @@ namespace RegexerV2
             }
 
             patternBuilder.Append("(?:");
-            if (!hasPrecedingNewLine) patternBuilder.Append(@"(?<=(?:^|\n))"); //See MultiLineGreedy Test
+            if (!hasPrecedingNewLine) patternBuilder.Append($"(?<=(?:^|{NewLine}))"); //See MultiLineGreedy Test
             var singleLineStructureStartIndex = patternBuilder.Length;
             if (hasPrecedingNewLine) patternBuilder.Append(NewLineWithPrefixSpace); //At start of pattern, no need to match a new line before the first line
             patternBuilder.Append(precedingSpace);
@@ -1144,7 +1144,7 @@ namespace RegexerV2
             }
             else patternBuilder.Append($"{restriction}{quantifier}");
             if (label != null) patternBuilder.Append(')');
-            patternBuilder.Append(@"(?=\r?\n|$)"); //Every line must reach the end of its line, even if the line pattern ends with a lazy capture
+            patternBuilder.Append($"(?=$|{NewLine})"); //Every line must reach the end of its line, even if the line pattern ends with a lazy capture
             var singleLineStructureLength = patternBuilder.Length - singleLineStructureStartIndex;
             if (!hasPrecedingNewLine)
             {
