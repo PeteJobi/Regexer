@@ -339,6 +339,9 @@ namespace RegexerShared
                                     case ")":
                                         suggestions.Add(new SuggestionItem(") (Close match)", ")]]", GetResource("CompositeTitle"), GetResource("CompositeText")));
                                         break;
+                                    case "~":
+                                        suggestions.Add(new SuggestionItem("~ (Unindented)", "~]]", GetResource("UnindentedTitle"), GetResource(isReplace ? "ReplaceUnindentedText" : "UnindentedText")));
+                                        break;
                                     default:
                                         throw new ArgumentOutOfRangeException();
                                 }

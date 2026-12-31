@@ -330,7 +330,8 @@ namespace RegexerV2
 
         private void ProcessFindKeyPattern(string pattern, ComplexToken keyPatternToken)
         {
-            var content = pattern.AsSpan(keyPatternToken.Children[1].Index, keyPatternToken.Children[1].Length);
+            var typeIndex = keyPatternToken.Children.FindIndex(t => t.Name == TokenName.Opener) + 1;
+            var content = pattern.AsSpan(keyPatternToken.Children[typeIndex].Index, keyPatternToken.Children[typeIndex].Length);
             switch (content)
             {
                 case "^":
@@ -339,14 +340,32 @@ namespace RegexerV2
                 case "$":
                     patternBuilder.Append($"(?=($|{NewLine}))");
                     return;
+                case "~":
+                    patternBuilder.Append(NewLine);
+                    return;
             }
         }
 
         private readonly IDictionary<int, HashSet<int>> matchIndicesMap = new Dictionary<int, HashSet<int>>();
         private int ProcessReplaceKeyPattern(string pattern, ComplexToken keyPatternToken, MatchCaptureData matchCaptureData, List<IndividualMatch> outputIndieMatches, int outputOffset)
         {
+            var typeIndex = keyPatternToken.Children.FindIndex(t => t.Name == TokenName.Opener) + 1;
+            var content = pattern.AsSpan(keyPatternToken.Children[typeIndex].Index, keyPatternToken.Children[typeIndex].Length);
+            switch (content)
+            {
+                case "#" or "##":
+                    return ProcessMatchIndex(pattern, keyPatternToken, content, matchCaptureData, outputIndieMatches, outputOffset);
+                case "~":
+                    patternBuilder.Append(outputLineEnding);
+                    return outputLineEnding.Length;
+                default:
+                    throw new NotImplementedException($"Unsupported key pattern: {content.ToString()}");
+            }
+        }
+
+        private int ProcessMatchIndex(string pattern, ComplexToken keyPatternToken, ReadOnlySpan<char> content, MatchCaptureData matchCaptureData, List<IndividualMatch> outputIndieMatches, int outputOffset)
+        {
             var children = keyPatternToken.Children;
-            var content = pattern.AsSpan(children[1].Index, children[1].Length);
             var index = (content is "##" ? matchCaptureData.CaptureIndex : matchCaptureData.MatchIndex) + 1;
             var count = content is "##" ? matchCaptureData.CaptureCount : matchCaptureData.MatchCount;
 

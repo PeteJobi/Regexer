@@ -489,4 +489,13 @@
   <data name="CompositeOrText" xml:space="preserve">
     <value>Use this to specify another match that may be captured</value>
   </data>
+  <data name="UnindentedTitle" xml:space="preserve">
+    <value>Unindented line</value>
+  </data>
+  <data name="ReplaceUnindentedText" xml:space="preserve">
+    <value>This line is not going to inherit the indentation of its match as captured from the input. It will be placed at the edge of the line with no indentation. You can specify your own custom indentation spaces after this pattern and it will be the same number of spaces in all replaced matches.</value>
+  </data>
+  <data name="UnindentedText" xml:space="preserve">
+    <value>Use this to specify that this line must not be indented for it to be captured. You can specify your own custom indentation spaces after this pattern and it must be the same number of spaces in any captured matches. Useful for capturing empty lines in indented matches.</value>
+  </data>
 </root>

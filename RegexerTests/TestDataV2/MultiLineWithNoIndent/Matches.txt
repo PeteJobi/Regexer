@@ -1,0 +1,304 @@
+[
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "a",
+          "Captures": [
+            {
+              "Index": 5,
+              "Length": 2,
+              "Text": "a1"
+            },
+            {
+              "Index": 11,
+              "Length": 2,
+              "Text": "a2"
+            }
+          ]
+        },
+        {
+          "Label": "an",
+          "Captures": [
+            {
+              "Index": 6,
+              "Length": 1,
+              "Text": "1"
+            },
+            {
+              "Index": 12,
+              "Length": 1,
+              "Text": "2"
+            }
+          ]
+        },
+        {
+          "Label": "b",
+          "Captures": [
+            {
+              "Index": 15,
+              "Length": 2,
+              "Text": "b1"
+            },
+            {
+              "Index": 19,
+              "Length": 2,
+              "Text": "b2"
+            }
+          ]
+        },
+        {
+          "Label": "bn",
+          "Captures": [
+            {
+              "Index": 16,
+              "Length": 1,
+              "Text": "1"
+            },
+            {
+              "Index": 20,
+              "Length": 1,
+              "Text": "2"
+            }
+          ]
+        },
+        {
+          "Label": "c",
+          "Captures": [
+            {
+              "Index": 25,
+              "Length": 2,
+              "Text": "c1"
+            },
+            {
+              "Index": 31,
+              "Length": 2,
+              "Text": "c2"
+            }
+          ]
+        },
+        {
+          "Label": "cn",
+          "Captures": [
+            {
+              "Index": 26,
+              "Length": 1,
+              "Text": "1"
+            },
+            {
+              "Index": 32,
+              "Length": 1,
+              "Text": "2"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 36,
+      "Text": "[\r\n  a1\r\n  a2\r\nb1\r\nb2\r\n  c1\r\n  c2\r\n]"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "a",
+          "Captures": [
+            {
+              "Index": 5,
+              "Length": 2,
+              "Text": "a1"
+            },
+            {
+              "Index": 11,
+              "Length": 2,
+              "Text": "a2"
+            }
+          ]
+        },
+        {
+          "Label": "b",
+          "Captures": [
+            {
+              "Index": 17,
+              "Length": 2,
+              "Text": "b1"
+            },
+            {
+              "Index": 23,
+              "Length": 2,
+              "Text": "b2"
+            }
+          ]
+        },
+        {
+          "Label": "c",
+          "Captures": [
+            {
+              "Index": 28,
+              "Length": 2,
+              "Text": "c1"
+            },
+            {
+              "Index": 33,
+              "Length": 2,
+              "Text": "c2"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 38,
+      "Text": "[\r\n  a1\r\n  a2\r\n  b1\r\n  b2\r\n c1\r\n c2\r\n]"
+    }
+  },
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "a",
+          "Captures": [
+            {
+              "Index": 53,
+              "Length": 2,
+              "Text": "a1"
+            },
+            {
+              "Index": 63,
+              "Length": 2,
+              "Text": "a2"
+            }
+          ]
+        },
+        {
+          "Label": "an",
+          "Captures": [
+            {
+              "Index": 54,
+              "Length": 1,
+              "Text": "1"
+            },
+            {
+              "Index": 64,
+              "Length": 1,
+              "Text": "2"
+            }
+          ]
+        },
+        {
+          "Label": "b",
+          "Captures": [
+            {
+              "Index": 67,
+              "Length": 2,
+              "Text": "b1"
+            },
+            {
+              "Index": 71,
+              "Length": 2,
+              "Text": "b2"
+            }
+          ]
+        },
+        {
+          "Label": "bn",
+          "Captures": [
+            {
+              "Index": 68,
+              "Length": 1,
+              "Text": "1"
+            },
+            {
+              "Index": 72,
+              "Length": 1,
+              "Text": "2"
+            }
+          ]
+        },
+        {
+          "Label": "c",
+          "Captures": [
+            {
+              "Index": 81,
+              "Length": 2,
+              "Text": "c1"
+            },
+            {
+              "Index": 91,
+              "Length": 2,
+              "Text": "c2"
+            }
+          ]
+        },
+        {
+          "Label": "cn",
+          "Captures": [
+            {
+              "Index": 82,
+              "Length": 1,
+              "Text": "1"
+            },
+            {
+              "Index": 92,
+              "Length": 1,
+              "Text": "2"
+            }
+          ]
+        }
+      ],
+      "Index": 40,
+      "Length": 60,
+      "Text": "    [\r\n      a1\r\n      a2\r\nb1\r\nb2\r\n      c1\r\n      c2\r\n    ]"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "a",
+          "Captures": [
+            {
+              "Index": 55,
+              "Length": 2,
+              "Text": "a1"
+            },
+            {
+              "Index": 65,
+              "Length": 2,
+              "Text": "a2"
+            }
+          ]
+        },
+        {
+          "Label": "b",
+          "Captures": [
+            {
+              "Index": 75,
+              "Length": 2,
+              "Text": "b1"
+            },
+            {
+              "Index": 85,
+              "Length": 2,
+              "Text": "b2"
+            }
+          ]
+        },
+        {
+          "Label": "c",
+          "Captures": [
+            {
+              "Index": 90,
+              "Length": 2,
+              "Text": "c1"
+            },
+            {
+              "Index": 95,
+              "Length": 2,
+              "Text": "c2"
+            }
+          ]
+        }
+      ],
+      "Index": 42,
+      "Length": 62,
+      "Text": "    [\r\n      a1\r\n      a2\r\n      b1\r\n      b2\r\n c1\r\n c2\r\n    ]"
+    }
+  }
+]

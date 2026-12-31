@@ -20,6 +20,7 @@ namespace RegexerV2
         private static readonly Symbol EndGroupSymbol = new(")");
         private static readonly Symbol CrlfNewLineSymbol = new("\r\n") { Name = TokenName.NewLine };
         private static readonly Symbol LfNewLineSymbol = new("\n") { Name = TokenName.NewLine };
+        private static readonly Or NewLineSymbols = new(){ Contents = [CrlfNewLineSymbol, LfNewLineSymbol] };
         private static readonly Vary ZeroOrOneAnyPatterns = new(StructureQuantifier.ZERO_OR_ONE, AnyPattern){ ReturnNullIfNull = true };
         private static readonly Vary ZeroOrOneAnyPatternsReplace = new(StructureQuantifier.ZERO_OR_ONE, AnyPatternReplace){ ReturnNullIfNull = true };
         private static readonly FreeText LabelBeforeDemarcate = new(FreeTextType.LABEL, DemarcateAfterLabelSymbol) { Name = TokenName.Label };
@@ -225,6 +226,18 @@ namespace RegexerV2
                         }
                     ]
                 }),
+                CloserSymbol
+            ]
+        };
+
+        private static readonly And NoIndent = new()
+        {
+            Name = TokenName.KeyPattern,
+            Contents =
+            [
+                NewLineSymbols,
+                OpenerSymbol,
+                new Symbol("~"),
                 CloserSymbol
             ]
         };
@@ -599,11 +612,11 @@ namespace RegexerV2
                     ]
                 }
             ]
-        });
+        }){ ReturnNullIfNull = true };
 
-        private static readonly Or AnyPattern = new() { Contents = [Pattern, Unordered, MultiLine, StartOrEndOfPattern] };
+        private static readonly Or AnyPattern = new() { Contents = [Pattern, Unordered, MultiLine, StartOrEndOfPattern, NoIndent] };
 
-        private static readonly Or AnyPatternReplace = new() { Contents = [PatternReplace, MatchMultipleReplace, UnorderedReplace, MultiLineReplace, MatchIndexReplace] };
+        private static readonly Or AnyPatternReplace = new() { Contents = [PatternReplace, MatchMultipleReplace, UnorderedReplace, MultiLineReplace, MatchIndexReplace, NoIndent] };
 
         public static readonly Vary FindStructure = new (StructureQuantifier.ZERO_OR_MORE, new Or
         {
