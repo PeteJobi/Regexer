@@ -1139,7 +1139,7 @@ namespace RegexerV2
             }
 
             patternBuilder.Append("(?:");
-            if (!hasPrecedingNewLine) patternBuilder.Append($"(?<=(?:^|{NewLine}))"); //See MultiLineGreedy Test
+            if (!hasPrecedingNewLine) patternBuilder.Append($"(?<=(?:^|{NewLine})\\k<{PrefixSpaceLabel}>)"); //See MultiLineGreedy Test
             var singleLineStructureStartIndex = patternBuilder.Length;
             if (hasPrecedingNewLine) patternBuilder.Append(noIndentation ? NewLine : NewLineWithPrefixSpace); //At start of pattern, no need to match a new line before the first line
             patternBuilder.Append(precedingSpace);
@@ -1178,25 +1178,33 @@ namespace RegexerV2
             else patternBuilder.Append($"{restriction}{quantifier}");
             if (label != null) patternBuilder.Append(')');
             patternBuilder.Append($"(?=$|{NewLine})"); //Every line must reach the end of its line, even if the line pattern ends with a lazy capture
-            if(allowEmptyLines && hasPrecedingNewLine)
-            {
-                //Only if the ordinary line can't match. Otherwise a blank line could match in two ways, and a failed search would try every combination
-                var ordinaryLineLength = patternBuilder.Length - singleLineStructureStartIndex;
-                patternBuilder.Append("|(?!").Append(patternBuilder, singleLineStructureStartIndex, ordinaryLineLength).Append($"){NewLine}");
-                if (label != null) patternBuilder.Append($"(?<{label}>");
-                patternBuilder.Append($@"(?<{EmptyLineLabel}>[^\S\r\n]*)(?=$|{NewLine})");
-                if (label != null) patternBuilder.Append(')');
-            }
             var singleLineStructureLength = patternBuilder.Length - singleLineStructureStartIndex;
-            if (!hasPrecedingNewLine)
+            if (hasPrecedingNewLine)
             {
-                patternBuilder.Append("(?:").Append(noIndentation ? NewLine : NewLineWithPrefixSpace); //For now, noIndentation is always false here, but it may be used in the future
+                if (allowEmptyLines) AppendEmptyLine(singleLineStructureStartIndex);
+            }
+            else
+            {
+                patternBuilder.Append("(?:");
+                var nextLineStartIndex = patternBuilder.Length;
+                patternBuilder.Append(noIndentation ? NewLine : NewLineWithPrefixSpace); //For now, noIndentation is always false here, but it may be used in the future
                 patternBuilder.Append(patternBuilder, singleLineStructureStartIndex, singleLineStructureLength);
+                if (allowEmptyLines) AppendEmptyLine(nextLineStartIndex);
                 patternBuilder.Append($"){quantifierInner}");
             }
             patternBuilder.Append($"){quantifierOuter}");
 
             hasMl = true;
+
+            void AppendEmptyLine(int ordinaryLineStartIndex)
+            {
+                //Only if the ordinary line can't match. Otherwise a blank line could match in two ways, and a failed search would try every combination
+                var ordinaryLineLength = patternBuilder.Length - ordinaryLineStartIndex;
+                patternBuilder.Append("|(?!").Append(patternBuilder, ordinaryLineStartIndex, ordinaryLineLength).Append($"){NewLine}");
+                if (label != null) patternBuilder.Append($"(?<{label}>");
+                patternBuilder.Append($@"(?<{EmptyLineLabel}>[^\S\r\n]*)(?=$|{NewLine})");
+                if (label != null) patternBuilder.Append(')');
+            }
         }
 
         private int ProcessReplaceMultiLineToken(string pattern, ComplexToken multiLineToken, MatchCaptureData matchCaptureData, List<IndividualMatch> outputIndieMatches, int outputOffset)
