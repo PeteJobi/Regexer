@@ -104,6 +104,8 @@ namespace RegexerUIV2
             fastTextBox.ShowLineNumbers = false;
             fastTextBox.ReadOnly = eventHandler == null;
             //fastTextBox.AllowSeveralTextStyleDrawing = true;
+            fastTextBox.HotkeysMapping[Keys.Control | Keys.Y] = FCTBAction.Redo;
+            fastTextBox.HotkeysMapping[Keys.Control | Keys.Shift | Keys.Z] = FCTBAction.Redo;
             if (eventHandler != null) fastTextBox.TextChanged += eventHandler;
             return fastTextBox;
         }
