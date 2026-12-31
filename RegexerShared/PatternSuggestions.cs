@@ -450,7 +450,12 @@ namespace RegexerShared
                                 suggestions.Add(new SuggestionItem("fl (First letter lowercase)", "fl]]", GetResource("FirstLowercaseText"), "") { TextInsertionIndex = suggestionToken.PlacementIndex });
                                 break;
                             case "x":
-                                suggestions.Add(new SuggestionItem("x (Select first match)", modifier.Value, GetResource("MatchSelectFirstText"), string.Empty));
+                                suggestions.Add(suggestionToken.Ancestors[^1] switch
+                                    {
+                                        TokenName.StartMiddleEnd => new SuggestionItem("x (Select first match)", modifier.Value, GetResource("MatchSelectFirstText"), string.Empty),
+                                        TokenName.MultiLineQuantifier => new SuggestionItem("x (Empty lines)", modifier.Value, GetResource("MultilineEmptyLinesTitle"), GetResource("MultilineEmptyLinesText")),
+                                        _ => throw new ArgumentOutOfRangeException()
+                                    });
                                 break;
                             case "y":
                                 suggestions.Add(new SuggestionItem("y (Select between first and last match)", modifier.Value, GetResource("MatchSelectFirstToLastText"), string.Empty));

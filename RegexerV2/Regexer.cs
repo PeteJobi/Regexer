@@ -14,6 +14,7 @@ namespace RegexerV2
         private TimeSpan regexTimeout = Regex.InfiniteMatchTimeout;
         private bool hasNewLine, hasMl, hasSol;
         private const string PrefixSpaceLabel = "__space__";
+        private const string EmptyLineLabel = "__emptyLine__";
         private const string NewLine = "\r?\n";
         private const string NewLineWithPrefixSpace = $"{NewLine}\\k<{PrefixSpaceLabel}>";
         private string _fallbackLineEnding = Environment.NewLine;
@@ -342,6 +343,7 @@ namespace RegexerV2
                     return;
                 case "~":
                     patternBuilder.Append(NewLine);
+                    hasNewLine = true;
                     return;
             }
         }
@@ -1017,6 +1019,7 @@ namespace RegexerV2
 
 #if NETFRAMEWORK
         private static IList<Capture> FindCaptures(Scope scope, CaptureCollection all) => FindCaptures(scope, new CaptureList(all));
+        private static IList<Capture> CapturesWithin(Capture parent, CaptureCollection all) => CapturesWithin(parent, new CaptureList(all));
 #endif
 
         private static IList<Capture> FindCaptures(Scope scope, IList<Capture> all)
@@ -1116,8 +1119,10 @@ namespace RegexerV2
         {
             //Basically: $"(?:{precedingSpace}{singleLineStructure}(?:{NewLineWithPrefixSpace()}{precedingSpace}{singleLineStructure})quantifierInner)quantifierOuter";
             //Or with preceding new line: $"(?:{NewLineWithPrefixSpace()}{precedingSpace}{singleLineStructure})quantifierOuter";
+            //If allowEmptyLines is true, we have (?:{NewLineWithPrefixSpace()}{precedingSpace}{singleLineStructure}|{NewLine}[^\S\r\n]*)
             var elements = multiLineToken.Children;
-            var hasPrecedingNewLine = elements[0].Name == TokenName.NewLine;
+            var noIndentation = elements[0].Name == TokenName.KeyPattern; //KeyPattern here is NoIndent
+            var hasPrecedingNewLine = elements[0].Name == TokenName.NewLine || noIndentation; //NoIndent is a key pattern with a preceding new line
             var indexOffset = hasPrecedingNewLine ? 1 : 0;
             var precedingSpace = pattern.AsSpan(elements[indexOffset].Index, elements[indexOffset].Length);
             string? label = null;
@@ -1136,7 +1141,7 @@ namespace RegexerV2
             patternBuilder.Append("(?:");
             if (!hasPrecedingNewLine) patternBuilder.Append($"(?<=(?:^|{NewLine}))"); //See MultiLineGreedy Test
             var singleLineStructureStartIndex = patternBuilder.Length;
-            if (hasPrecedingNewLine) patternBuilder.Append(NewLineWithPrefixSpace); //At start of pattern, no need to match a new line before the first line
+            if (hasPrecedingNewLine) patternBuilder.Append(noIndentation ? NewLine : NewLineWithPrefixSpace); //At start of pattern, no need to match a new line before the first line
             patternBuilder.Append(precedingSpace);
             if (label != null) patternBuilder.Append($"(?<{label}>");
             var restriction = @"[^\r\n]".AsSpan();
@@ -1144,12 +1149,21 @@ namespace RegexerV2
             var quantifierInner = "*?".AsSpan();
             var quantifierOuter = hasPrecedingNewLine ? "+?" : ReadOnlySpan<char>.Empty;
             var extrasIndex = indexOffset + 4;
+            var allowEmptyLines = false;
             if (elements.Count - 2 > extrasIndex)
             {
-                if (elements[extrasIndex].Name is TokenName.Quantifier or TokenName.ExactAmountQuantifier)
+                if (elements[extrasIndex].Name == TokenName.MultiLineQuantifier)
                 {
-                    if (hasPrecedingNewLine) ProcessQuantifier(pattern, (ComplexToken)elements[extrasIndex], ref quantifierOuter);
-                    else ProcessQuantifierWithSeparator(pattern, (ComplexToken)elements[extrasIndex], ref quantifierInner, ref quantifierOuter);
+                    var quant = (ComplexToken)elements[extrasIndex];
+                    foreach (var child in quant.Children)
+                    {
+                        if (child is ComplexToken quantifierToken)
+                        {
+                            if (hasPrecedingNewLine) ProcessQuantifier(pattern, quantifierToken, ref quantifierOuter);
+                            else ProcessQuantifierWithSeparator(pattern, quantifierToken, ref quantifierInner, ref quantifierOuter);
+                        }
+                        else if (child.Text == "x") allowEmptyLines = true;
+                    }
                     extrasIndex += 2;
                 }
                 if (elements.Count - 2 > extrasIndex)
@@ -1164,10 +1178,19 @@ namespace RegexerV2
             else patternBuilder.Append($"{restriction}{quantifier}");
             if (label != null) patternBuilder.Append(')');
             patternBuilder.Append($"(?=$|{NewLine})"); //Every line must reach the end of its line, even if the line pattern ends with a lazy capture
+            if(allowEmptyLines && hasPrecedingNewLine)
+            {
+                //Only if the ordinary line can't match. Otherwise a blank line could match in two ways, and a failed search would try every combination
+                var ordinaryLineLength = patternBuilder.Length - singleLineStructureStartIndex;
+                patternBuilder.Append("|(?!").Append(patternBuilder, singleLineStructureStartIndex, ordinaryLineLength).Append($"){NewLine}");
+                if (label != null) patternBuilder.Append($"(?<{label}>");
+                patternBuilder.Append($@"(?<{EmptyLineLabel}>[^\S\r\n]*)(?=$|{NewLine})");
+                if (label != null) patternBuilder.Append(')');
+            }
             var singleLineStructureLength = patternBuilder.Length - singleLineStructureStartIndex;
             if (!hasPrecedingNewLine)
             {
-                patternBuilder.Append("(?:").Append(NewLineWithPrefixSpace);
+                patternBuilder.Append("(?:").Append(noIndentation ? NewLine : NewLineWithPrefixSpace); //For now, noIndentation is always false here, but it may be used in the future
                 patternBuilder.Append(patternBuilder, singleLineStructureStartIndex, singleLineStructureLength);
                 patternBuilder.Append($"){quantifierInner}");
             }
@@ -1179,7 +1202,8 @@ namespace RegexerV2
         private int ProcessReplaceMultiLineToken(string pattern, ComplexToken multiLineToken, MatchCaptureData matchCaptureData, List<IndividualMatch> outputIndieMatches, int outputOffset)
         {
             var children = multiLineToken.Children;
-            var hasPrecedingNewLine = children[0].Name == TokenName.NewLine;
+            var noIndentation = children[0].Name == TokenName.KeyPattern; //KeyPattern here is NoIndent
+            var hasPrecedingNewLine = children[0].Name == TokenName.NewLine || noIndentation; //NoIndent is a key pattern with a preceding new line
             var indexOffset = hasPrecedingNewLine ? 1 : 0;
             var precedingSpace = pattern.AsSpan(children[indexOffset].Index, children[indexOffset].Length);
             var label = pattern.Substring(children[indexOffset + 3].Index, children[indexOffset + 3].Length);
@@ -1214,11 +1238,20 @@ namespace RegexerV2
             var totalLength = 0;
             foreach (var s in order)
             {
+                var emptyLineCapture = CapturesWithin(lineCaptures[s], matchCaptureData.Match.Groups[EmptyLineLabel].Captures);
+                if (emptyLineCapture.Count > 0)
+                {
+                    if (s != order[0] || hasPrecedingNewLine) patternBuilder.Append(outputLineEnding);
+                    patternBuilder.Append(emptyLineCapture[0].ValueSpan);
+                    totalLength += outputLineEnding.Length + emptyLineCapture[0].Length;
+                    continue;
+                }
                 var whiteSpaceLength = 0;
                 if (s != order[0] || hasPrecedingNewLine)
                 {
-                    patternBuilder.Append(outputLineEnding).Append(matchCaptureData.Match.Groups[PrefixSpaceLabel].Value);
-                    whiteSpaceLength += outputLineEnding.Length + matchCaptureData.Match.Groups[PrefixSpaceLabel].Length;
+                    var prefixSpace = noIndentation ? ReadOnlySpan<char>.Empty : matchCaptureData.Match.Groups[PrefixSpaceLabel].ValueSpan;
+                    patternBuilder.Append(outputLineEnding).Append(prefixSpace);
+                    whiteSpaceLength += outputLineEnding.Length + prefixSpace.Length;
                 }
                 patternBuilder.Append(precedingSpace);
                 whiteSpaceLength += precedingSpace.Length;

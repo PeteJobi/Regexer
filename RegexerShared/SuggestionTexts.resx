@@ -493,9 +493,15 @@
     <value>Unindented line</value>
   </data>
   <data name="ReplaceUnindentedText" xml:space="preserve">
-    <value>This line is not going to inherit the indentation of its match as captured from the input. It will be placed at the edge of the line with no indentation. You can specify your own custom indentation spaces after this pattern and it will be the same number of spaces in all replaced matches.</value>
+    <value>Normally, each new line starts with the indentation of the match's first line. This line starts at the left edge instead. Any spaces you add after [[~]] are the line's own indentation, and are the same for every match.</value>
   </data>
   <data name="UnindentedText" xml:space="preserve">
-    <value>Use this to specify that this line must not be indented for it to be captured. You can specify your own custom indentation spaces after this pattern and it must be the same number of spaces in any captured matches. Useful for capturing empty lines in indented matches.</value>
+    <value>Normally, each new line in the pattern must have the indentation of the match's first line in front of it. This line starts at the left edge instead. Any spaces you add after [[~]] are the line's own indentation. On a line by itself, it matches an empty line.</value>
+  </data>
+  <data name="MultilineEmptyLinesTitle" xml:space="preserve">
+    <value>Include empty lines</value>
+  </data>
+  <data name="MultilineEmptyLinesText" xml:space="preserve">
+    <value>Normally, every line needs the pattern's indentation, so an empty line without it isn't matched. Use this to include those lines too. They're placed in the output as they are, without any text that you add to each line.</value>
   </data>
 </root>

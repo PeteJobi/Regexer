@@ -1,0 +1,174 @@
+[
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "line",
+          "Captures": [
+            {
+              "Index": 7,
+              "Length": 2,
+              "Text": "a1"
+            },
+            {
+              "Index": 15,
+              "Length": 2,
+              "Text": "a2"
+            },
+            {
+              "Index": 25,
+              "Length": 2,
+              "Text": "a4"
+            },
+            {
+              "Index": 33,
+              "Length": 2,
+              "Text": "a5"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 38,
+      "Text": "[\r\n    a1\r\n    a2\r\n\r\n    a4\r\n    a5\r\n]"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "line",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 2,
+              "Text": "a1"
+            },
+            {
+              "Index": 4,
+              "Length": 2,
+              "Text": "a2"
+            },
+            {
+              "Index": 8,
+              "Length": 0,
+              "Text": ""
+            },
+            {
+              "Index": 10,
+              "Length": 2,
+              "Text": "a4"
+            },
+            {
+              "Index": 14,
+              "Length": 2,
+              "Text": "a5"
+            },
+            {
+              "Index": 25,
+              "Length": 2,
+              "Text": "a1"
+            },
+            {
+              "Index": 33,
+              "Length": 2,
+              "Text": "a2"
+            },
+            {
+              "Index": 43,
+              "Length": 2,
+              "Text": "a4"
+            },
+            {
+              "Index": 51,
+              "Length": 2,
+              "Text": "a5"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 56,
+      "Text": "a1, a2, , a4, a5\r\n{\r\n    a1\r\n    a2\r\n\r\n    a4\r\n    a5\r\n}"
+    }
+  },
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "line",
+          "Captures": [
+            {
+              "Index": 59,
+              "Length": 2,
+              "Text": "b2"
+            },
+            {
+              "Index": 71,
+              "Length": 2,
+              "Text": "b3"
+            },
+            {
+              "Index": 83,
+              "Length": 2,
+              "Text": "b4"
+            }
+          ]
+        }
+      ],
+      "Index": 42,
+      "Length": 52,
+      "Text": "    [\r\n\r\n        b2\r\n        b3\r\n        b4\r\n\r\n    ]"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "line",
+          "Captures": [
+            {
+              "Index": 64,
+              "Length": 0,
+              "Text": ""
+            },
+            {
+              "Index": 66,
+              "Length": 2,
+              "Text": "b2"
+            },
+            {
+              "Index": 70,
+              "Length": 2,
+              "Text": "b3"
+            },
+            {
+              "Index": 74,
+              "Length": 2,
+              "Text": "b4"
+            },
+            {
+              "Index": 78,
+              "Length": 0,
+              "Text": ""
+            },
+            {
+              "Index": 97,
+              "Length": 2,
+              "Text": "b2"
+            },
+            {
+              "Index": 109,
+              "Length": 2,
+              "Text": "b3"
+            },
+            {
+              "Index": 121,
+              "Length": 2,
+              "Text": "b4"
+            }
+          ]
+        }
+      ],
+      "Index": 60,
+      "Length": 72,
+      "Text": "    , b2, b3, b4, \r\n    {\r\n\r\n        b2\r\n        b3\r\n        b4\r\n\r\n    }"
+    }
+  }
+]

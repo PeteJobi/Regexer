@@ -50,15 +50,6 @@ namespace RegexerV2
         ]);
         private static readonly Reference SingleLineStructuresReplaceWithoutMultiLine = new(SingleLineStructuresReplace, [
             new Modification([..SingleLineStructureToAnyPatternPath, "3"], new ArrayItemValue([], ArrayItemAction.Remove)), //Remove MultiLineReplace
-            //new Modification(SingleLineStructureToAnyPatternPath, new Structure[] {
-            //    PatternReplace,
-            //    new Reference(MatchIndexReplace, [
-            //        new Modification([nameof(And.Contents), "1"], new Or { Contents = [new Symbol("##"), new Symbol("#")] }),
-            //        new Modification([nameof(And.Contents), "3", nameof(Vary.Content), nameof(And.Contents), "5"], new Reference(SingleLineStructuresReplace, [
-            //            new Modification(SingleLineStructureToAnyPatternPath, new Structure[] { PatternReplace }) //Replace SingleLineStructuresReplace in the MatchIndexReplace with a version that only allows PatternReplace
-            //        ])),
-            //    ])
-            //})
         ]);
 
         private static readonly Or Quantifier = new()
@@ -527,7 +518,7 @@ namespace RegexerV2
         {
             Name = TokenName.MultiLine,
             Contents = [
-                new Or{ Contents = [new Anchor(AnchorType.START_OF_PATTERN), CrlfNewLineSymbol, LfNewLineSymbol] },
+                new Or{ Contents = [new Anchor(AnchorType.START_OF_PATTERN), NoIndent, NewLineSymbols] },
                 new Whitespace{ NoLineBreaks = true },
                 OpenerSymbol,
                 new Vary(StructureQuantifier.ZERO_OR_ONE, new And
@@ -542,7 +533,11 @@ namespace RegexerV2
                 {
                     Contents = [
                         DemarcateSymbol,
-                        Quantifier
+                        new OneOrMoreNoRepeat
+                        {
+                            Name = TokenName.MultiLineQuantifier,
+                            Contents = [Quantifier, new Modifier("x")]
+                        }
                     ]
                 }),
                 new Vary(StructureQuantifier.ZERO_OR_ONE, new And
@@ -563,7 +558,7 @@ namespace RegexerV2
         {
             Name = TokenName.MultiLine,
             Contents = [
-                new Or{ Contents = [new Anchor(AnchorType.START_OF_PATTERN), CrlfNewLineSymbol, LfNewLineSymbol] },
+                new Or{ Contents = [new Anchor(AnchorType.START_OF_PATTERN), NoIndent, NewLineSymbols] },
                 new Whitespace{ NoLineBreaks = true },
                 new FreeText(FreeTextType.SINGLE_LINE_PRE_PATTERN_TEXT, OpenerSymbol){ Name = TokenName.FreeText, CanBeEmpty = true },
                 OpenerSymbol,
@@ -780,7 +775,7 @@ namespace RegexerV2
         {
             None, FreeText, PlainText, Pattern, KeyPattern, Label, RestrictionQuantifierNewLine, ExactAmountQuantifier, MaxAmountQuantifier, Optional, Symbol, Modifier, MultiLine, Unordered, UnorderedGroup, Opener, Closer, Demarcate, Demarcate2,
             Demarcate3, NewLine, SingleLineStructure, MatchMultiple, MatchMultipleReplace, MatchMultipleReorder, MatchMultipleSortByCapture, MatchMultipleMatch, MultiLineReplace, MultiLineMatch, Duplicate, DuplicateSeparator, Capitalize, Evaluate,
-            DemarcateAfterLabel, Quantifier, StartMiddleEnd, StartIntervalEnd, Indices, Addition, Composite
+            DemarcateAfterLabel, Quantifier, MultiLineQuantifier, StartMiddleEnd, StartIntervalEnd, Indices, Addition, Composite
         }
         public class Token
         {
