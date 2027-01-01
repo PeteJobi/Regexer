@@ -160,6 +160,7 @@ namespace RegexerDocs
                 if (!KnownOptions.Contains(option))
                     throw new InvalidDataException($"{Path.GetFileName(dir)}/Options.txt: unknown option '{option}'. Use one of: {string.Join(", ", KnownOptions)}");
             var regexer = new Regexer();
+            regexer.SetFallbackLineEnding("\r\n"); // For inputs with one line. The default depends on the system, and the site is built on Linux.
             regexer.SetExactWhiteSpace(options.Contains("Exact whitespace"));
             regexer.SetIgnoreCasing(options.Contains("Ignore Casing"));
             var result = regexer.AutoRegex(input, find, replace);
