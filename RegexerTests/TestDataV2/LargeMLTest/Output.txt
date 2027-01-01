@@ -1,28 +1,27 @@
 ﻿const xx = () =>{
     const setRating = (score: Objects.RatingChoice) => {
         const zRat: Omit<Types.IRating, "userId"> = { classId: classe.id, score }
-        $.ajax({
-            url: Strings.URL_CLASS + "rating",
-            contentType: "application/json",
-            method: "POST",
-            data: JSON.stringify(zRat),
-            success: (classExtra: Types.IClassExtra) => {
-                if (!hasMounted.current) return
-                const c = Functions.updateClassExtra(classe, classExtra)
-                const newClass = updateClassRatingScore(c, classExtra)
-                setMyRating(classExtra.myRating)
-
-                updClassDispatch({
-                    type: Strings.UPDATE_CLASS_PARAMS,
-                    classAction: Strings.EDIT_CLASS,
-                    classId: classe.id,
-                    class: newClass
-                })
-                fetchInitRatings()
-            },
-            error: (xhr, status, error) => {
-                console.log(xhr.responseText, status, error)
+        Functions.fetchCall<Types.IClassExtra>(Strings.URL_CLASS + "rating", {
+            method: "post",
+            body: JSON.stringify(zRat),
+            notOk: (status, responseText, noConnection, noConnectionString) => {
+                console.log(responseText, status, noConnection, noConnectionString)
             }
+        }).then(response => {
+            if (!response.ok) return
+            const classExtra = response.result
+            if (!hasMounted.current) return
+            const c = Functions.updateClassExtra(classe, classExtra)
+            const newClass = updateClassRatingScore(c, classExtra)
+            setMyRating(classExtra.myRating)
+
+            updClassDispatch({
+                type: Strings.UPDATE_CLASS_PARAMS,
+                classAction: Strings.EDIT_CLASS,
+                classId: classe.id,
+                class: newClass
+            })
+            fetchInitRatings()
         })
     }
     const updateClassRatingScore = (classe: Types.IClass, extra: Partial<Types.IClassExtra>) => {
@@ -68,12 +67,12 @@
 
     const fetchUnsubbedPublicCourses = () => {
         Functions.fetchCall<Types.ICourse[]>(Strings.URL_CLASS + `unsubbedCourses/${classe.id}`, {
+            method: "get",
             notOk: (status, responseText, noConnection, noConnectionString) => {
                 console.log(responseText, status, noConnection, noConnectionString)
-                console.log(xhr.responseText, status, error)
             }
-            }).then((response: Types.ICourse[]) => {
-            if(!response.ok) return
+        }).then(response => {
+            if (!response.ok) return
             const _courses = response.result
             if (!hasMounted.current) return
             courses.current = courses.current.concat(_courses)
@@ -82,13 +81,13 @@
     }
     const fetchInitRatings = () => {
         Functions.fetchCall<Types.IInfScrollResult<Types.IOptRow>>(Strings.URL_CLASS + "ratings/" + classe.id, {
-            body: { count: Integers.OPTS_DOM_LIMIT } as Types.IOptsLoadParams,
+            method: "get",
+            query: { count: Integers.OPTS_DOM_LIMIT } as Types.IOptsLoadParams,
             notOk: (status, responseText, noConnection, noConnectionString) => {
                 console.log(responseText, status, noConnection, noConnectionString)
-                console.log(xhr.responseText, status, error)
             }
-            }).then((response: Types.IInfScrollResult<Types.IOptRow>) => {
-            if(!response.ok) return
+        }).then(response => {
+            if (!response.ok) return
             const result = response.result
             setOptRowsInit(result)
         })
@@ -100,14 +99,14 @@
         })
         return new Promise<Types.IInfScrollResult<Types.IOptRow>>((resolve, reject) => {
             Functions.fetchCall<Types.IInfScrollResult<Types.IOptRow>>(Strings.URL_CLASS + "ratings/" + classe.id, {
-                body: { count: Integers.OPTS_DOM_LIMIT, ref1Id, ref2Id, ref3Id, ref4Id, ref5Id } as Types.IRatsLoadParams,
+                method: "get",
+                query: { count: Integers.OPTS_DOM_LIMIT, ref1Id, ref2Id, ref3Id, ref4Id, ref5Id } as Types.IRatsLoadParams,
                 notOk: (status, responseText, noConnection, noConnectionString) => {
                     console.log(responseText, status, noConnection, noConnectionString)
-                    console.log(xhr.responseText, status, error)
                     reject("an error occured in fetchMoreRatings CourseInfo.tsx")
                 }
-                }).then((response: Types.IInfScrollResult<Types.IOptRow>) => {
-                if(!response.ok) return
+            }).then(response => {
+                if (!response.ok) return
                 const result = response.result
                 resolve(result)
             })
@@ -115,13 +114,13 @@
     }
     const fetchInitMembers = (isTutor: boolean) => {
         Functions.fetchCall<Types.IInfScrollResult<Types.IIDUser>>(`${Strings.URL_CLASS}${isTutor ? "tutors" : "students"}/${course.id}`, {
-            body: { refId: 0, count: Integers.FETCH_DOWN_COUNT, forward: true } as Types.IItemsLoadParams,
+            method: "get",
+            query: { refId: 0, count: Integers.FETCH_DOWN_COUNT, forward: true } as Types.IItemsLoadParams,
             notOk: (status, responseText, noConnection, noConnectionString) => {
                 console.log(responseText, status, noConnection, noConnectionString)
-                console.log(xhr.responseText, status, error)
             }
-            }).then((response: Types.IInfScrollResult<Types.IIDUser>) => {
-            if(!response.ok) return
+        }).then(response => {
+            if (!response.ok) return
             const result = response.result
             isTutor ? setTutorsInit(result) : setStudentsInit(result)
         })
@@ -132,10 +131,9 @@
             method: "post",
             notOk: (status, responseText, noConnection, noConnectionString) => {
                 console.log(responseText, status, noConnection, noConnectionString)
-                console.log(xhr.responseText, status, error)
             }
-            }).then((response: Types.IClass) => {
-            if(!response.ok) return
+        }).then(response => {
+            if (!response.ok) return
             const classe = response.result
             updClassDispatch({
                 type: Strings.UPDATE_CLASS_PARAMS,
@@ -154,11 +152,9 @@
             method: "post",
             notOk: (status, responseText, noConnection, noConnectionString) => {
                 console.log(responseText, status, noConnection, noConnectionString)
-                console.log(xhr.responseText, status, error)
             }
-            }).then((response) => {
-            if(!response.ok) return
-            
+        }).then(response => {
+            if (!response.ok) return
             updClassDispatch({ type: Strings.UPDATE_CLASS_PARAMS, classAction: Strings.RELOAD_CLASS, classId: classe.id })
             console.log("Unsubscribed")
         })
@@ -188,10 +184,9 @@
             method: "post",
             notOk: (status, responseText, noConnection, noConnectionString) => {
                 console.log(responseText, status, noConnection, noConnectionString)
-                console.log(xhr.responseText, status, error)
             }
-            }).then((response: boolean) => {
-            if(!response.ok) return
+        }).then(response => {
+            if (!response.ok) return
             const successful = response.result
             if (successful) console.log("sent")
             else setJoinObj({ text: Texts.LEAVE_CLASS, path: Paths.UNSUBSCRIBE, col: Objects.ButType.RED }) //has already joined
@@ -203,11 +198,9 @@
             method: "post",
             notOk: (status, responseText, noConnection, noConnectionString) => {
                 console.log(responseText, status, noConnection, noConnectionString)
-                console.log(xhr.responseText, status, error)
             }
-            }).then((response) => {
-            if(!response.ok) return
-            
+        }).then(response => {
+            if (!response.ok) return
             console.log("Left")
         })
         updClassDispatch({
@@ -250,11 +243,9 @@
             method: "delete",
             notOk: (status, responseText, noConnection, noConnectionString) => {
                 console.log(responseText, status, noConnection, noConnectionString)
-                console.log(xhr.responseText, "fa", error, status)
             }
-            }).then((response) => {
-            if(!response.ok) return
-            
+        }).then(response => {
+            if (!response.ok) return
             if (!hasMounted.current) return;
             setIsLoading(false)
             updCourseDispatch({
@@ -271,11 +262,9 @@
             method: "delete",
             notOk: (status, responseText, noConnection, noConnectionString) => {
                 console.log(responseText, status, noConnection, noConnectionString)
-                console.log(xhr.responseText, "fa", error, status)
             }
-            }).then((response) => {
-            if(!response.ok) return
-            
+        }).then(response => {
+            if (!response.ok) return
             if (!hasMounted.current) return;
             setIsLoading(false)
             updClassDispatch({
@@ -319,26 +308,25 @@
     useEffect(() => {
         hasMounted.current = true
         Functions.fetchCall(Strings.URL_CLASS + `tablesAndEvents/${course.id}`, {
+            method: "get",
             notOk: (status, responseText, noConnection, noConnectionString) => {
                 console.log(responseText, status, noConnection, noConnectionString)
-                console.log(xhr.responseText, status, error)
             }
-            }).then((response) => {
-            if(!response.ok) return
+        }).then(response => {
+            if (!response.ok) return
             const tAndE = response.result
             if (!hasMounted.current) return
             Functions.sortEvents(tAndE.events)
             setTableAndEvents(tAndE)
         })
         Functions.fetchCall(Strings.URL_CLASS + "postStats", {
-            body: { courseId: course.id, isMain: course.isMain },
+            method: "get",
             query: { courseId: course.id, isMain: course.isMain },
             notOk: (status, responseText, noConnection, noConnectionString) => {
                 console.log(responseText, status, noConnection, noConnectionString)
-                console.log(xhr.responseText, status, error)
             }
-            }).then((response) => {
-            if(!response.ok) return
+        }).then(response => {
+            if (!response.ok) return
             const postStats = response.result
             if (hasMounted.current) setPostStats(postStats)
         })
@@ -346,12 +334,12 @@
         if (user && isMain && !isMember) {
             if (classe.joinMode === Objects.JoinType.REQUEST) {
                 Functions.fetchCall<boolean>(Strings.URL_NOTICE + `memberRequestCheck/${classe.id}`, {
+                    method: "get",
                     notOk: (status, responseText, noConnection, noConnectionString) => {
                         console.log(responseText, status, noConnection, noConnectionString)
-                        console.log(xhr.responseText, status, error)
                     }
-                    }).then((response: boolean) => {
-                    if(!response.ok) return
+                }).then(response => {
+                    if (!response.ok) return
                     const hasRequested = response.result
                     setShowBut(true)
                     setJoinObj({
@@ -375,14 +363,13 @@
             classe.courses.find(c => c.id === refreshPostStatsId) : course.id === refreshPostStatsId) {
             pStatsDispatch({ type: Strings.CLEAR_REFRESH_POST_STATS });
             Functions.fetchCall(Strings.URL_CLASS + "postStats", {
-                body: { courseId: course.id, isMain: course.isMain },
+                method: "get",
                 query: { courseId: course.id, isMain: course.isMain },
                 notOk: (status, responseText, noConnection, noConnectionString) => {
                     console.log(responseText, status, noConnection, noConnectionString)
-                    console.log(xhr.responseText, status, error)
                 }
-                }).then((response) => {
-                if(!response.ok) return
+            }).then(response => {
+                if (!response.ok) return
                 const postStats = response.result
                 if (hasMounted.current) setPostStats(postStats)
             })

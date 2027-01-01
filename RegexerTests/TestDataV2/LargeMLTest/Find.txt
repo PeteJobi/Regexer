@@ -1,15 +1,17 @@
 ﻿$.ajax({
     url: [[url]],[[comment|o]]
     [[u|contentType: "application/json",]]
-    [[dat|u|data: [[data]],]]
-    [[meGet|u|method: "GET",]]
-    [[mePost|u|method: "POST",]]
-    [[meDel|u|method: "DELETE",]]
-    [[proc|u|processData: true,]]
-    success: [[((\)||[[result([[var|w]]||([[var2|w]]: [[type]]\))]])]] => {
-        [[act|ml]]
+    [[u|method: "[[method|w]]",]]
+    [[hasQuery|u|data: { [[queryData]],]]
+    [[hasBody|u|data: [[bodyData]],]]
+    [[u|processData: true,]]
+    [[u|success: () => {]]
+    [[typed|u|success: ([[result|w]]: [[type]]) => {]]
+    [[untyped|u|success: [[value|w]] => {]]
+        [[done|ml|x]]
     },
     error: (xhr, status, error) => {
-        [[not|ml]]
+        console.log([[log]])
+        [[failed|ml|o]]
     }
 })
