@@ -160,6 +160,7 @@ Get the latest version from the [releases page](https://github.com/PeteJobi/Rege
 
 - The **self-contained** release runs as it is.
 - The regular release is smaller, but needs the [.NET Desktop Runtime](https://dotnet.microsoft.com/en-us/download).
+- `RegexerVsix.vsix` is the [Visual Studio extension](#visual-studio-extension).
 
 ## Using the app
 
@@ -172,7 +173,7 @@ This is a summary. See [Standalone app](https://petejobi.github.io/Regexer/app.h
 
 ## Visual Studio extension
 
-The extension adds a Regexer window to Visual Studio 2022 (17.14) and later. It finds and replaces in the open document, a selection, a project, the solution or any folder. There isn't a download for it yet, but you can build it yourself. See [Visual Studio extension](https://petejobi.github.io/Regexer/visual-studio.html) in the documentation.
+The extension adds a Regexer window to Visual Studio 2022 (17.14) and later. It finds and replaces in the open document, a selection, a project, the solution or any folder. To install it, download `RegexerVsix.vsix` from the [releases page](https://github.com/PeteJobi/Regexer/releases), close Visual Studio and open the file. See [Visual Studio extension](https://petejobi.github.io/Regexer/visual-studio.html) in the documentation.
 
 ## Build from source
 
@@ -183,6 +184,14 @@ dotnet publish -c Release -r win-x64 -p:PublishSingleFile=true --self-contained 
 ```
 
 Then run `RegexerUIV2.exe` from `bin\Release\net10.0-windows\win-x64\publish`.
+
+For the Visual Studio extension, run this in the repository's root folder:
+
+```
+dotnet build RegexerVsix -c Release
+```
+
+Then close Visual Studio and open `RegexerVsix.vsix` from `RegexerVsix\bin\Release\net48`.
 
 The documentation's pages and examples are in [`docs`](docs). To build the site into `docs/site`, run this in the repository's root folder:
 
