@@ -1250,9 +1250,13 @@ namespace RegexerV2
                 var emptyLineCapture = CapturesWithin(lineCaptures[s], matchCaptureData.Match.Groups[EmptyLineLabel].Captures);
                 if (emptyLineCapture.Count > 0)
                 {
-                    if (s != order[0] || hasPrecedingNewLine) patternBuilder.Append(outputLineEnding);
+                    if (s != order[0] || hasPrecedingNewLine)
+                    {
+                        patternBuilder.Append(outputLineEnding);
+                        totalLength += outputLineEnding.Length;
+                    }
                     patternBuilder.Append(emptyLineCapture[0].ValueSpan);
-                    totalLength += outputLineEnding.Length + emptyLineCapture[0].Length;
+                    totalLength += emptyLineCapture[0].Length;
                     continue;
                 }
                 var whiteSpaceLength = 0;
