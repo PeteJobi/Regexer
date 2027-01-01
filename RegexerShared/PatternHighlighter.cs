@@ -66,7 +66,8 @@ namespace RegexerShared
                                 var label = pattern.Substring(freeTextToken.Index, freeTextToken.Length);
                                 result.Labels.Add(label);
                                 if ((tokensArray.Length > 3 && tokensArray[3].Name == SyntaxStructure.TokenName.MatchMultiple)
-                                    || (tokensArray.Length > 4 && pattern.AsSpan(tokensArray[4].Index, tokensArray[4].Length) is "u" or "ml"))
+                                    || (tokensArray.Length > 4 && pattern.AsSpan(tokensArray[4].Index, tokensArray[4].Length) is "u" or "ml")
+                                    || (tokensArray.Length > 5 && pattern.AsSpan(tokensArray[5].Index, tokensArray[5].Length) is "ml"))
                                     result.LabelsWithCaptures.Add(label);
                             }
                             foreach (var escapeIndex in freeTextToken.EscapeIndices)
