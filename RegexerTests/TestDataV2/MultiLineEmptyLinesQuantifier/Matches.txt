@@ -1,0 +1,149 @@
+﻿[
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "line",
+          "Captures": [
+            {
+              "Index": 8,
+              "Length": 1,
+              "Text": "a"
+            },
+            {
+              "Index": 15,
+              "Length": 1,
+              "Text": "b"
+            }
+          ]
+        },
+        {
+          "Label": "name",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 3,
+              "Text": "all"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 18,
+      "Text": "all:\r\n  a\r\n\r\n  b\r\n"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "line",
+          "Captures": [
+            {
+              "Index": 4,
+              "Length": 1,
+              "Text": "a"
+            },
+            {
+              "Index": 6,
+              "Length": 0,
+              "Text": ""
+            },
+            {
+              "Index": 7,
+              "Length": 1,
+              "Text": "b"
+            },
+            {
+              "Index": 9,
+              "Length": 0,
+              "Text": ""
+            }
+          ]
+        },
+        {
+          "Label": "name",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 3,
+              "Text": "all"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 9,
+      "Text": "all=a++b+"
+    }
+  },
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "line",
+          "Captures": [
+            {
+              "Index": 31,
+              "Length": 1,
+              "Text": "a"
+            },
+            {
+              "Index": 38,
+              "Length": 1,
+              "Text": "b"
+            }
+          ]
+        },
+        {
+          "Label": "name",
+          "Captures": [
+            {
+              "Index": 23,
+              "Length": 3,
+              "Text": "two"
+            }
+          ]
+        }
+      ],
+      "Index": 23,
+      "Length": 16,
+      "Text": "two:\r\n  a\r\n\r\n  b"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "line",
+          "Captures": [
+            {
+              "Index": 18,
+              "Length": 1,
+              "Text": "a"
+            },
+            {
+              "Index": 20,
+              "Length": 0,
+              "Text": ""
+            },
+            {
+              "Index": 21,
+              "Length": 1,
+              "Text": "b"
+            }
+          ]
+        },
+        {
+          "Label": "name",
+          "Captures": [
+            {
+              "Index": 14,
+              "Length": 3,
+              "Text": "two"
+            }
+          ]
+        }
+      ],
+      "Index": 14,
+      "Length": 8,
+      "Text": "two=a++b"
+    }
+  }
+]

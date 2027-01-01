@@ -1,0 +1,99 @@
+﻿[
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "line",
+          "Captures": [
+            {
+              "Index": 7,
+              "Length": 1,
+              "Text": "a"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 11,
+      "Text": "[\r\n\r\n  a\r\n]"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "line",
+          "Captures": [
+            {
+              "Index": 2,
+              "Length": 1,
+              "Text": "a"
+            },
+            {
+              "Index": 9,
+              "Length": 0,
+              "Text": ""
+            },
+            {
+              "Index": 10,
+              "Length": 1,
+              "Text": "a"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 11,
+      "Text": "\r\na\r\nend +a"
+    }
+  },
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "line",
+          "Captures": [
+            {
+              "Index": 22,
+              "Length": 1,
+              "Text": "b"
+            }
+          ]
+        }
+      ],
+      "Index": 13,
+      "Length": 13,
+      "Text": "[\r\n\r\n\r\n  b\r\n]"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "line",
+          "Captures": [
+            {
+              "Index": 17,
+              "Length": 1,
+              "Text": "b"
+            },
+            {
+              "Index": 24,
+              "Length": 0,
+              "Text": ""
+            },
+            {
+              "Index": 25,
+              "Length": 0,
+              "Text": ""
+            },
+            {
+              "Index": 26,
+              "Length": 1,
+              "Text": "b"
+            }
+          ]
+        }
+      ],
+      "Index": 13,
+      "Length": 14,
+      "Text": "\r\n\r\nb\r\nend ++b"
+    }
+  }
+]

@@ -1,0 +1,10 @@
+﻿    int a = 1;
+  // DEBUG
+    log(a, 1);
+        int b = 2;
+  // TRACE
+        log(b, 2);
+    int c = 3;
+    #if DEBUG
+    log(c);
+    #endif

@@ -1,0 +1,4 @@
+﻿int [[name|w]] = [[value|d]];
+[[~]]#if [[symbol|w]]
+log([[name]]);
+[[~]]#endif

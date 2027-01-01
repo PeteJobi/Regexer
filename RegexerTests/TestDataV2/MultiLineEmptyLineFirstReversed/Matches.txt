@@ -1,0 +1,174 @@
+﻿[
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "letter",
+          "Captures": [
+            {
+              "Index": 2,
+              "Length": 1,
+              "Text": "b"
+            },
+            {
+              "Index": 9,
+              "Length": 1,
+              "Text": "a"
+            }
+          ]
+        },
+        {
+          "Label": "line",
+          "Captures": [
+            {
+              "Index": 2,
+              "Length": 1,
+              "Text": "b"
+            },
+            {
+              "Index": 9,
+              "Length": 1,
+              "Text": "a"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 15,
+      "Text": "  b\r\n\r\n  a\r\n\r\n;"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "letter",
+          "Captures": [
+            {
+              "Index": 7,
+              "Length": 1,
+              "Text": "a"
+            },
+            {
+              "Index": 15,
+              "Length": 1,
+              "Text": "b"
+            },
+            {
+              "Index": 20,
+              "Length": 1,
+              "Text": "b"
+            },
+            {
+              "Index": 23,
+              "Length": 1,
+              "Text": "a"
+            }
+          ]
+        },
+        {
+          "Label": "line",
+          "Captures": [
+            {
+              "Index": 6,
+              "Length": 2,
+              "Text": "=a"
+            },
+            {
+              "Index": 14,
+              "Length": 2,
+              "Text": "=b"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 25,
+      "Text": "  \r\n  =a\r\n\r\n  =b\r\n  b, a."
+    }
+  },
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "letter",
+          "Captures": [
+            {
+              "Index": 21,
+              "Length": 1,
+              "Text": "d"
+            },
+            {
+              "Index": 30,
+              "Length": 1,
+              "Text": "c"
+            }
+          ]
+        },
+        {
+          "Label": "line",
+          "Captures": [
+            {
+              "Index": 21,
+              "Length": 1,
+              "Text": "d"
+            },
+            {
+              "Index": 30,
+              "Length": 1,
+              "Text": "c"
+            }
+          ]
+        }
+      ],
+      "Index": 17,
+      "Length": 19,
+      "Text": "    d\r\n\r\n    c\r\n\r\n;"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "letter",
+          "Captures": [
+            {
+              "Index": 38,
+              "Length": 1,
+              "Text": "c"
+            },
+            {
+              "Index": 48,
+              "Length": 1,
+              "Text": "d"
+            },
+            {
+              "Index": 55,
+              "Length": 1,
+              "Text": "d"
+            },
+            {
+              "Index": 58,
+              "Length": 1,
+              "Text": "c"
+            }
+          ]
+        },
+        {
+          "Label": "line",
+          "Captures": [
+            {
+              "Index": 37,
+              "Length": 2,
+              "Text": "=c"
+            },
+            {
+              "Index": 47,
+              "Length": 2,
+              "Text": "=d"
+            }
+          ]
+        }
+      ],
+      "Index": 27,
+      "Length": 33,
+      "Text": "    \r\n    =c\r\n\r\n    =d\r\n    d, c."
+    }
+  }
+]

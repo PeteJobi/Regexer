@@ -1,0 +1,122 @@
+﻿[
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "line",
+          "Captures": [
+            {
+              "Index": 8,
+              "Length": 1,
+              "Text": "a"
+            },
+            {
+              "Index": 15,
+              "Length": 1,
+              "Text": "b"
+            }
+          ]
+        },
+        {
+          "Label": "name",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 3,
+              "Text": "all"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 18,
+      "Text": "all:\r\n  a\r\n\r\n  b\r\n"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "line",
+          "Captures": [
+            {
+              "Index": 4,
+              "Length": 1,
+              "Text": "a"
+            },
+            {
+              "Index": 6,
+              "Length": 0,
+              "Text": ""
+            },
+            {
+              "Index": 7,
+              "Length": 1,
+              "Text": "b"
+            },
+            {
+              "Index": 9,
+              "Length": 0,
+              "Text": ""
+            }
+          ]
+        },
+        {
+          "Label": "name",
+          "Captures": [
+            {
+              "Index": 0,
+              "Length": 3,
+              "Text": "all"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 10,
+      "Text": "all=a++b+."
+    }
+  },
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "line",
+          "Captures": []
+        },
+        {
+          "Label": "name",
+          "Captures": [
+            {
+              "Index": 23,
+              "Length": 4,
+              "Text": "none"
+            }
+          ]
+        }
+      ],
+      "Index": 23,
+      "Length": 5,
+      "Text": "none:"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "line",
+          "Captures": []
+        },
+        {
+          "Label": "name",
+          "Captures": [
+            {
+              "Index": 15,
+              "Length": 4,
+              "Text": "none"
+            }
+          ]
+        }
+      ],
+      "Index": 15,
+      "Length": 6,
+      "Text": "none=."
+    }
+  }
+]

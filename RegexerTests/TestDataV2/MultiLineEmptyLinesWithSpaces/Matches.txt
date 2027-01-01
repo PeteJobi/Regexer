@@ -1,0 +1,88 @@
+﻿[
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "line",
+          "Captures": [
+            {
+              "Index": 7,
+              "Length": 1,
+              "Text": "a"
+            },
+            {
+              "Index": 12,
+              "Length": 2,
+              "Text": "  "
+            },
+            {
+              "Index": 20,
+              "Length": 1,
+              "Text": "b"
+            },
+            {
+              "Index": 33,
+              "Length": 1,
+              "Text": "c"
+            },
+            {
+              "Index": 40,
+              "Length": 2,
+              "Text": "  "
+            },
+            {
+              "Index": 48,
+              "Length": 1,
+              "Text": "d"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 52,
+      "Text": "{\r\n    a\r\n\r\n  \r\n    b\r\n    \r\n    c\r\n      \r\n    d\r\n}"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "line",
+          "Captures": [
+            {
+              "Index": 5,
+              "Length": 3,
+              "Text": "<a>"
+            },
+            {
+              "Index": 18,
+              "Length": 3,
+              "Text": "<b>"
+            },
+            {
+              "Index": 25,
+              "Length": 2,
+              "Text": "<>"
+            },
+            {
+              "Index": 31,
+              "Length": 3,
+              "Text": "<c>"
+            },
+            {
+              "Index": 38,
+              "Length": 4,
+              "Text": "<  >"
+            },
+            {
+              "Index": 46,
+              "Length": 3,
+              "Text": "<d>"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 52,
+      "Text": "{\r\n  <a>\r\n\r\n  \r\n  <b>\r\n  <>\r\n  <c>\r\n  <  >\r\n  <d>\r\n}"
+    }
+  }
+]

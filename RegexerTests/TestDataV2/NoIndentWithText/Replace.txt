@@ -1,0 +1,3 @@
+﻿int [[name]] = [[value]];
+[[~]]  // [[symbol]]
+log([[name]], [[value]]);

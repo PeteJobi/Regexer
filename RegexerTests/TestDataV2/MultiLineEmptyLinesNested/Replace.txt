@@ -1,0 +1,3 @@
+﻿scores
+  [[row|ml|[[name]] = [[scores|m| + |>]]]]
+total [[n|m| + ]]

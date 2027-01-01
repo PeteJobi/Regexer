@@ -1,0 +1,234 @@
+﻿[
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "key",
+          "Captures": [
+            {
+              "Index": 9,
+              "Length": 1,
+              "Text": "a"
+            },
+            {
+              "Index": 20,
+              "Length": 1,
+              "Text": "b"
+            },
+            {
+              "Index": 33,
+              "Length": 1,
+              "Text": "c"
+            }
+          ]
+        },
+        {
+          "Label": "line",
+          "Captures": [
+            {
+              "Index": 9,
+              "Length": 5,
+              "Text": "a = 1"
+            },
+            {
+              "Index": 20,
+              "Length": 5,
+              "Text": "b = 2"
+            },
+            {
+              "Index": 33,
+              "Length": 5,
+              "Text": "c = 3"
+            }
+          ]
+        },
+        {
+          "Label": "value",
+          "Captures": [
+            {
+              "Index": 13,
+              "Length": 1,
+              "Text": "1"
+            },
+            {
+              "Index": 24,
+              "Length": 1,
+              "Text": "2"
+            },
+            {
+              "Index": 37,
+              "Length": 1,
+              "Text": "3"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 43,
+      "Text": "list:\r\n  a = 1\r\n\r\n  b = 2\r\n\r\n\r\n  c = 3\r\nend"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "key",
+          "Captures": [
+            {
+              "Index": 6,
+              "Length": 1,
+              "Text": "a"
+            },
+            {
+              "Index": 9,
+              "Length": 1,
+              "Text": "b"
+            },
+            {
+              "Index": 12,
+              "Length": 1,
+              "Text": "c"
+            },
+            {
+              "Index": 28,
+              "Length": 1,
+              "Text": "A"
+            },
+            {
+              "Index": 45,
+              "Length": 1,
+              "Text": "B"
+            },
+            {
+              "Index": 64,
+              "Length": 1,
+              "Text": "C"
+            }
+          ]
+        },
+        {
+          "Label": "line",
+          "Captures": [
+            {
+              "Index": 21,
+              "Length": 9,
+              "Text": "- 1/1: A;"
+            },
+            {
+              "Index": 38,
+              "Length": 9,
+              "Text": "- 3/2: B;"
+            },
+            {
+              "Index": 57,
+              "Length": 9,
+              "Text": "- 6/3: C;"
+            }
+          ]
+        },
+        {
+          "Label": "value",
+          "Captures": [
+            {
+              "Index": 25,
+              "Length": 1,
+              "Text": "1"
+            },
+            {
+              "Index": 42,
+              "Length": 1,
+              "Text": "2"
+            },
+            {
+              "Index": 61,
+              "Length": 1,
+              "Text": "3"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 71,
+      "Text": "list (a, b, c):\r\n    - 1/1: A;\r\n\r\n    - 3/2: B;\r\n\r\n\r\n    - 6/3: C;\r\nend"
+    }
+  },
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "key",
+          "Captures": [
+            {
+              "Index": 64,
+              "Length": 1,
+              "Text": "d"
+            }
+          ]
+        },
+        {
+          "Label": "line",
+          "Captures": [
+            {
+              "Index": 64,
+              "Length": 5,
+              "Text": "d = 4"
+            }
+          ]
+        },
+        {
+          "Label": "value",
+          "Captures": [
+            {
+              "Index": 68,
+              "Length": 1,
+              "Text": "4"
+            }
+          ]
+        }
+      ],
+      "Index": 45,
+      "Length": 33,
+      "Text": "    list:\r\n\r\n      d = 4\r\n    end"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "key",
+          "Captures": [
+            {
+              "Index": 83,
+              "Length": 1,
+              "Text": "d"
+            },
+            {
+              "Index": 105,
+              "Length": 1,
+              "Text": "D"
+            }
+          ]
+        },
+        {
+          "Label": "line",
+          "Captures": [
+            {
+              "Index": 98,
+              "Length": 9,
+              "Text": "- 2/4: D;"
+            }
+          ]
+        },
+        {
+          "Label": "value",
+          "Captures": [
+            {
+              "Index": 102,
+              "Length": 1,
+              "Text": "4"
+            }
+          ]
+        }
+      ],
+      "Index": 73,
+      "Length": 43,
+      "Text": "    list (d):\r\n\r\n        - 2/4: D;\r\n    end"
+    }
+  }
+]

@@ -1,0 +1,88 @@
+﻿[
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "line",
+          "Captures": [
+            {
+              "Index": 5,
+              "Length": 1,
+              "Text": "b"
+            },
+            {
+              "Index": 12,
+              "Length": 1,
+              "Text": "c"
+            },
+            {
+              "Index": 17,
+              "Length": 1,
+              "Text": "a"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 21,
+      "Text": "{\r\n  b\r\n\r\n  c\r\n  a\r\n}"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "line",
+          "Captures": [
+            {
+              "Index": 12,
+              "Length": 1,
+              "Text": "a"
+            },
+            {
+              "Index": 17,
+              "Length": 1,
+              "Text": "b"
+            },
+            {
+              "Index": 22,
+              "Length": 1,
+              "Text": "c"
+            },
+            {
+              "Index": 37,
+              "Length": 3,
+              "Text": "\"a\""
+            },
+            {
+              "Index": 38,
+              "Length": 1,
+              "Text": "a"
+            },
+            {
+              "Index": 44,
+              "Length": 3,
+              "Text": "\"c\""
+            },
+            {
+              "Index": 45,
+              "Length": 1,
+              "Text": "c"
+            },
+            {
+              "Index": 53,
+              "Length": 3,
+              "Text": "\"b\""
+            },
+            {
+              "Index": 54,
+              "Length": 1,
+              "Text": "b"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 56,
+      "Text": "sorted\r\n\r\n  a\r\n  b\r\n  c\r\nreversed\r\n  \"a\"\r\n  \"c\"\r\n\r\n  \"b\""
+    }
+  }
+]

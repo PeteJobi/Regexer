@@ -1,0 +1,68 @@
+﻿[
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "no",
+          "Captures": [
+            {
+              "Index": 26,
+              "Length": 1,
+              "Text": "c"
+            }
+          ]
+        },
+        {
+          "Label": "yes",
+          "Captures": [
+            {
+              "Index": 6,
+              "Length": 1,
+              "Text": "a"
+            },
+            {
+              "Index": 13,
+              "Length": 1,
+              "Text": "b"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 32,
+      "Text": "if\r\n  a\r\n\r\n  b\r\nelse\r\n\r\n  c\r\nend"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "no",
+          "Captures": [
+            {
+              "Index": 14,
+              "Length": 1,
+              "Text": "c"
+            }
+          ]
+        },
+        {
+          "Label": "yes",
+          "Captures": [
+            {
+              "Index": 23,
+              "Length": 1,
+              "Text": "a"
+            },
+            {
+              "Index": 28,
+              "Length": 1,
+              "Text": "b"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 34,
+      "Text": "if not\r\n\r\n    c\r\nelse\r\na\r\n\r\nb\r\nend"
+    }
+  }
+]

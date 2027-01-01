@@ -1,0 +1,174 @@
+﻿[
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "name",
+          "Captures": [
+            {
+              "Index": 8,
+              "Length": 1,
+              "Text": "a"
+            }
+          ]
+        },
+        {
+          "Label": "symbol",
+          "Captures": [
+            {
+              "Index": 20,
+              "Length": 5,
+              "Text": "DEBUG"
+            }
+          ]
+        },
+        {
+          "Label": "value",
+          "Captures": [
+            {
+              "Index": 12,
+              "Length": 1,
+              "Text": "1"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 46,
+      "Text": "    int a = 1;\r\n#if DEBUG\r\n    log(a);\r\n#endif"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "name",
+          "Captures": [
+            {
+              "Index": 8,
+              "Length": 1,
+              "Text": "a"
+            },
+            {
+              "Index": 36,
+              "Length": 1,
+              "Text": "a"
+            }
+          ]
+        },
+        {
+          "Label": "symbol",
+          "Captures": [
+            {
+              "Index": 21,
+              "Length": 5,
+              "Text": "DEBUG"
+            }
+          ]
+        },
+        {
+          "Label": "value",
+          "Captures": [
+            {
+              "Index": 12,
+              "Length": 1,
+              "Text": "1"
+            },
+            {
+              "Index": 39,
+              "Length": 1,
+              "Text": "1"
+            }
+          ]
+        }
+      ],
+      "Index": 0,
+      "Length": 42,
+      "Text": "    int a = 1;\r\n  // DEBUG\r\n    log(a, 1);"
+    }
+  },
+  {
+    "InputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "name",
+          "Captures": [
+            {
+              "Index": 60,
+              "Length": 1,
+              "Text": "b"
+            }
+          ]
+        },
+        {
+          "Label": "symbol",
+          "Captures": [
+            {
+              "Index": 72,
+              "Length": 5,
+              "Text": "TRACE"
+            }
+          ]
+        },
+        {
+          "Label": "value",
+          "Captures": [
+            {
+              "Index": 64,
+              "Length": 1,
+              "Text": "2"
+            }
+          ]
+        }
+      ],
+      "Index": 48,
+      "Length": 54,
+      "Text": "        int b = 2;\r\n#if TRACE\r\n        log(b);\r\n#endif"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [
+        {
+          "Label": "name",
+          "Captures": [
+            {
+              "Index": 56,
+              "Length": 1,
+              "Text": "b"
+            },
+            {
+              "Index": 88,
+              "Length": 1,
+              "Text": "b"
+            }
+          ]
+        },
+        {
+          "Label": "symbol",
+          "Captures": [
+            {
+              "Index": 69,
+              "Length": 5,
+              "Text": "TRACE"
+            }
+          ]
+        },
+        {
+          "Label": "value",
+          "Captures": [
+            {
+              "Index": 60,
+              "Length": 1,
+              "Text": "2"
+            },
+            {
+              "Index": 91,
+              "Length": 1,
+              "Text": "2"
+            }
+          ]
+        }
+      ],
+      "Index": 44,
+      "Length": 50,
+      "Text": "        int b = 2;\r\n  // TRACE\r\n        log(b, 2);"
+    }
+  }
+]

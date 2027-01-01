@@ -1,0 +1,3 @@
+﻿list:
+  [[line|ml|x|[[key|w]] = [[value|d]]]]
+end

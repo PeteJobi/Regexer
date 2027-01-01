@@ -1,0 +1,30 @@
+﻿[
+  {
+    "InputMatch": {
+      "IndividualMatches": [],
+      "Index": 0,
+      "Length": 12,
+      "Text": "a();\r\n\r\nb();"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [],
+      "Index": 0,
+      "Length": 14,
+      "Text": "a();\r\n\r\n\r\nc();"
+    }
+  },
+  {
+    "InputMatch": {
+      "IndividualMatches": [],
+      "Index": 14,
+      "Length": 20,
+      "Text": "    a();\r\n\r\n    b();"
+    },
+    "OutputMatch": {
+      "IndividualMatches": [],
+      "Index": 16,
+      "Length": 22,
+      "Text": "    a();\r\n\r\n\r\n    c();"
+    }
+  }
+]

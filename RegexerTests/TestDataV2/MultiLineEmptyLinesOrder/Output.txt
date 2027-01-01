@@ -1,0 +1,10 @@
+﻿sorted
+
+  a
+  b
+  c
+reversed
+  "a"
+  "c"
+
+  "b"
