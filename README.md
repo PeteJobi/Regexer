@@ -1,6 +1,6 @@
 # Regexer
 
-**Find and replace, without the regex.** Regexer is a multi-line find-and-replace tool for Windows. Type the text you're looking for, put `[[placeholders]]` where it changes, and rearrange it however you like.
+**Find and replace, without the regex.** Regexer is a multi-line find-and-replace tool for Windows, as a standalone app and a Visual Studio extension. Type the text you're looking for, put `[[placeholders]]` where it changes, and rearrange it however you like.
 
 **[Read the documentation](https://petejobi.github.io/Regexer/getting-started.html)** · [Cheat sheet](https://petejobi.github.io/Regexer/cheat-sheet.html) · [Download](https://github.com/PeteJobi/Regexer/releases)
 
@@ -163,10 +163,16 @@ Get the latest version from the [releases page](https://github.com/PeteJobi/Rege
 
 ## Using the app
 
+This is a summary. See [Standalone app](https://petejobi.github.io/Regexer/app.html) in the documentation for the rest.
+
 - **Suggestions** appear as you type inside `[[`. Press <kbd>Ctrl</kbd> + <kbd>Space</kbd> to bring them up yourself. If nothing shows, the pattern so far isn't valid or you're not inside one.
 - **Templates** save a Find and Replace pair for later. They're text files in a `RegexerTemplates` folder, normally next to the app.
 - **Open input** and **Save output** read from and write to a file.
 - **Copy output to input** lets you run more patterns on the result.
+
+## Visual Studio extension
+
+The extension adds a Regexer window to Visual Studio 2022 (17.14) and later. It finds and replaces in the open document, a selection, a project, the solution or any folder. There isn't a download for it yet, but you can build it yourself. See [Visual Studio extension](https://petejobi.github.io/Regexer/visual-studio.html) in the documentation.
 
 ## Build from source
 

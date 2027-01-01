@@ -1,0 +1,27 @@
+  <script>
+    (() => {
+      // On wide screens the menu is always open; on small screens it starts closed and closes after a link is followed.
+      const wide = matchMedia('(min-width: 960px)');
+      const nav = document.querySelector('.nav-toggle');
+      const syncNav = () => { nav.open = wide.matches; };
+      syncNav();
+      wide.addEventListener('change', syncNav);
+      nav.querySelectorAll('a').forEach(a => a.addEventListener('click', () => { if (!wide.matches) nav.open = false; }));
+
+      // Mark which part of the documentation this is.
+      const product = nav.closest('.sidebar').dataset.product;
+      document.querySelector(`.products a[data-product="${product}"]`).setAttribute('aria-current', 'true');
+
+      // Mark this page's heading in the menu, and the section being read.
+      // Compare paths without ".html" and "index", so it works however the site is served (e.g. /find or /find.html).
+      const pageKey = path => path.replace(/\.html$/, '').replace(/(^|\/)index$/, '$1');
+      const here = pageKey(location.pathname);
+      const links = [...nav.querySelectorAll('a')];
+      links.filter(a => !a.hash && pageKey(a.pathname) === here).forEach(a => a.classList.add('current-page'));
+      const markSection = () => {
+        links.forEach(a => a.classList.toggle('current', !!a.hash && pageKey(a.pathname) === here && a.hash === location.hash));
+      };
+      markSection();
+      addEventListener('hashchange', markSection);
+    })();
+  </script>

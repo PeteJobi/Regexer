@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visual Studio extension · Regexer Documentation</title>
+<meta name="description" content="How to use Regexer inside Visual Studio: find and replace in the open document, a selection, a project, the solution or a folder.">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/highlight.css">
+</head>
+<body>
+<div class="layout">
+
+<rx-include src="_nav-visual-studio.html"></rx-include>
+
+  <main>
+    <div class="content">
+
+      <h1>Visual Studio extension</h1>
+      <p class="lede">
+        A Regexer window inside Visual Studio that works directly on your code, in one document or across a whole solution.
+        This page is about the extension itself. For the patterns, see <a href="getting-started.html">Getting started</a>.
+      </p>
+
+      <!-- ===================================================================== -->
+      <section id="install">
+        <h2>Install</h2>
+        <p>The extension needs Visual Studio 2022 version 17.14 or later. There isn't a download for it yet, so for now you build it yourself:</p>
+        <ol>
+          <li>Install the <a href="https://dotnet.microsoft.com/en-us/download/dotnet/10.0" rel="noopener">.NET 10 SDK</a>, and get the code from <a href="https://github.com/PeteJobi/Regexer" rel="noopener">GitHub</a>.</li>
+          <li>In the repository's root folder, run <code>dotnet build RegexerVsix -c Release</code>.</li>
+          <li>Close Visual Studio, then open <code>RegexerVsix.vsix</code> from <code>RegexerVsix\bin\Release\net48</code>.</li>
+        </ol>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="open">
+        <h2>Open the window</h2>
+        <p>
+          Press <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>X</kbd>, or choose <b>View &gt; Other Windows &gt; Regexer</b>.
+          You can dock the window like any other. To change the shortcut, look for <code>View.Regexer</code>
+          in Visual Studio's keyboard options.
+        </p>
+        <p>The window has boxes for Find and Replace. There's no Input or Output, because your files are both.</p>
+        <h3 id="selected-text">Starting from selected text</h3>
+        <p>
+          If text is selected when you open the window, it goes into Find as a pattern that matches it. Then you only have to replace
+          the parts that change with captures. Regexer prepares the text for you:
+        </p>
+        <ul>
+          <li>Any <code>[[</code> in it is <a href="more.html#escaping">escaped</a>.</li>
+          <li>The first line's <a href="more.html#indentation">indentation</a> is removed from every line, so the pattern also matches the same code at other indentations.</li>
+          <li>Empty lines without that indentation become <a href="more.html#no-indentation"><rx-find in="a&#10;…">[[~]]</rx-find></a>.</li>
+        </ul>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="find">
+        <h2>Find matches</h2>
+        <p>
+          Matches in the open document are highlighted as you type, and the number of matches is at the bottom of the window.
+          Whole matches are highlighted, not each capture, and your code keeps its own colours.
+        </p>
+        <p>
+          <b>Find next</b> and <b>Find previous</b> select a match and scroll to it.
+          As in the app, <a href="app.html#suggestions">suggestions</a> appear when you type <code>[[</code>,
+          and <kbd>Ctrl</kbd>+<kbd>Space</kbd> brings them up.
+        </p>
+        <p>
+          A search that takes too long is stopped: after 3 seconds as you type, or 10 seconds from the buttons.
+          If the window says so, try one of the buttons, or make the pattern more specific.
+        </p>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="replace">
+        <h2>Replace</h2>
+        <ul>
+          <li>
+            <b>Replace</b> replaces the match that's selected or has the cursor in it, and goes to the next one.
+            If there isn't one, it only goes to the next match, so you always see what will be replaced.
+          </li>
+          <li><b>Replace all</b> replaces every match. In a document, one undo brings everything back.</li>
+        </ul>
+        <p>Undo with <kbd>Ctrl</kbd>+<kbd>Z</kbd> in the document. In the Find and Replace boxes, it undoes your typing there.</p>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="scope">
+        <h2>Choose where to search</h2>
+        <p><b>Search in</b> sets where all the buttons work:</p>
+        <div class="table-wrap">
+          <table class="ref stack">
+            <tr><th>Scope</th><th>What it searches</th></tr>
+            <tr><td>Current document</td><td>The document you're working in.</td></tr>
+            <tr><td>Current selection</td><td>Only the text that's selected when you choose it, which gets a faint background. To change it, select other text and click <b>Use selection</b>.</td></tr>
+            <tr><td>Current project</td><td>The files of the open document's project.</td></tr>
+            <tr><td>Entire solution</td><td>The files of every project in the solution.</td></tr>
+            <tr><td>Current file's folder</td><td>The folder that the open document is in.</td></tr>
+            <tr><td>Choose folder…</td><td>Any folder, whether or not it's part of the solution.</td></tr>
+          </table>
+        </div>
+        <p>
+          For the last four, <b>Find next</b>, <b>Find previous</b> and <b>Replace</b> go through the files one at a time,
+          and open the next file that has a match. Only the open document is highlighted, and the number of matches is for that document.
+          <b>Stop</b> appears when a search takes a while.
+        </p>
+        <p>Folders named <code>.git</code>, <code>.vs</code>, <code>.svn</code>, <code>.hg</code>, <code>bin</code>, <code>obj</code> and <code>node_modules</code> are skipped when searching a folder.</p>
+
+        <h3 id="file-options">File options</h3>
+        <p>These show when the scope has several files:</p>
+        <div class="table-wrap">
+          <table class="ref stack">
+            <tr><th>Option</th><th>What it does</th></tr>
+            <tr><td>File types</td><td>Which files to search, such as <code>*.cs;*.txt</code>. Leave it empty for all files.</td></tr>
+            <tr><td>Include subfolders</td><td>Also searches the folders inside a folder. Only for the two folder scopes. On by default.</td></tr>
+            <tr><td>Keep changed files open</td><td>What <b>Replace all</b> does with the files it changes. See below. On by default.</td></tr>
+          </table>
+        </div>
+
+        <h3 id="replace-all-files">Replace all in several files</h3>
+        <p><b>Replace all</b> first tells you how many matches there are in how many files, and asks before it changes anything.</p>
+        <ul>
+          <li>With <b>Keep changed files open</b> on, it opens every file it changes and doesn't save them. You can check the changes, and undo them in each file.</li>
+          <li>With it off, files that aren't open are changed and saved without opening them. Files that are already open are changed, but not saved.</li>
+        </ul>
+        <div class="callout warn">
+          <span class="ct">Changes to files that aren't open can't be undone</span>
+          <p>When <b>Keep changed files open</b> is off, commit or back up your work before replacing in many files.</p>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="options">
+        <h2>Options</h2>
+        <p>These two change what a pattern matches. Visual Studio remembers them, and the file options above.</p>
+        <ul>
+          <li><b>Ignore casing</b>: letters match in upper or lower case. See <a href="more.html#ignore-casing">Ignore Casing</a>.</li>
+          <li><b>Exact whitespace</b>: spaces and tabs in Find have to match exactly. See <a href="more.html#exact-whitespace">Exact whitespace</a>.</li>
+        </ul>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="templates">
+        <h2>Templates</h2>
+        <p>A template is a Find and Replace pair that you've saved under a name.</p>
+        <ul>
+          <li>Choose one from the list at the top to put it in Find and Replace.</li>
+          <li><b>Save…</b> saves the current pair, and <b>Delete</b> moves the chosen template to the Recycle Bin.</li>
+          <li><b>Folder…</b> changes where templates are kept. At first, that's <code>RegexerTemplates</code> in your Documents folder.</li>
+        </ul>
+        <p>
+          The files are the same as the <a href="app.html#templates">app's</a>. To share templates between the two,
+          choose the app's <code>RegexerTemplates</code> folder.
+        </p>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="colours">
+        <h2>Colours</h2>
+        <p>
+          The highlights have different colours for light and dark editors. To change them, go to <b>Fonts and Colors</b> in Visual Studio's options,
+          and look for the names that start with <i>Regexer match</i> and <i>Regexer search range</i>.
+        </p>
+      </section>
+
+      <div class="next-page">
+        <span>Patterns</span>
+        <a href="getting-started.html">Learn to write Find and Replace patterns →</a>
+      </div>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

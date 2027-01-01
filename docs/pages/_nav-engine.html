@@ -1,12 +1,12 @@
-  <nav class="sidebar" aria-label="Documentation">
-    <a class="brand" href="index.html"><span class="brand-mark">[[ ]]</span> Regexer</a>
+  <nav class="sidebar" aria-label="Engine documentation" data-product="engine">
+<rx-include src="_nav-top.html"></rx-include>
     <details class="nav-toggle">
       <summary>Contents</summary>
       <div class="nav-items">
         <h4><a href="getting-started.html">Getting started</a></h4>
         <ul>
           <li><a href="getting-started.html#intro">What is Regexer?</a></li>
-          <li><a href="getting-started.html#four-boxes">The four boxes</a></li>
+          <li><a href="getting-started.html#four-boxes">Input, Find, Replace, Output</a></li>
           <li><a href="getting-started.html#first-pattern">Your first pattern</a></li>
           <li><a href="getting-started.html#blocks-of-lines">Blocks of lines</a></li>
         </ul>
@@ -55,26 +55,4 @@
       </div>
     </details>
   </nav>
-  <script>
-    (() => {
-      // On wide screens the menu is always open; on small screens it starts closed and closes after a link is followed.
-      const wide = matchMedia('(min-width: 960px)');
-      const nav = document.querySelector('.nav-toggle');
-      const syncNav = () => { nav.open = wide.matches; };
-      syncNav();
-      wide.addEventListener('change', syncNav);
-      nav.querySelectorAll('a').forEach(a => a.addEventListener('click', () => { if (!wide.matches) nav.open = false; }));
-
-      // Mark this page's heading in the menu, and the section being read.
-      // Compare paths without ".html" and "index", so it works however the site is served (e.g. /find or /find.html).
-      const pageKey = path => path.replace(/\.html$/, '').replace(/(^|\/)index$/, '$1');
-      const here = pageKey(location.pathname);
-      const links = [...nav.querySelectorAll('a')];
-      links.filter(a => !a.hash && pageKey(a.pathname) === here).forEach(a => a.classList.add('current-page'));
-      const markSection = () => {
-        links.forEach(a => a.classList.toggle('current', !!a.hash && pageKey(a.pathname) === here && a.hash === location.hash));
-      };
-      markSection();
-      addEventListener('hashchange', markSection);
-    })();
-  </script>
+<rx-include src="_nav-script.html"></rx-include>

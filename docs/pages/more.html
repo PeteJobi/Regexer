@@ -11,7 +11,7 @@
 <body>
 <div class="layout">
 
-<rx-include src="_nav.html"></rx-include>
+<rx-include src="_nav-engine.html"></rx-include>
 
   <main>
     <div class="content">
@@ -149,7 +149,9 @@
       <section id="options">
         <h2>Options</h2>
         <p>
-          Two options in the app's <b>Preferences</b> menu change what a Find pattern matches. Both are off by default.
+          Two options change what a Find pattern matches. Both are off by default. You'll find them in the
+          <a href="app.html#preferences">app's Preferences menu</a> and in the
+          <a href="visual-studio.html#options">Visual Studio window</a>.
         </p>
 
         <h3 id="exact-whitespace">Exact whitespace</h3>
@@ -173,23 +175,6 @@
           With the option off, only <code>todo: write tests</code> matches.
           It doesn't change Replace: <a href="replace.html#sorting">sorting</a> still puts upper-case letters first.
         </p>
-
-        <h3 id="app-preferences">Other preferences</h3>
-        <p>The rest of the Preferences menu changes how the app behaves, not what matches:</p>
-        <div class="table-wrap">
-          <table class="ref">
-            <thead><tr><th>Preference</th><th>What it does</th></tr></thead>
-            <tbody>
-              <tr><td>Process on button click</td><td>Off: the Output updates as you type. On: it updates only when you click the button or press F3, which helps with large inputs.</td></tr>
-              <tr><td>Sync tabs</td><td>Switching between the Matches and Sub matches tabs of the Input also switches the Output's, and the other way round.</td></tr>
-              <tr><td>Sync scroll</td><td>Scrolling the Input or the Output scrolls the other one with it.</td></tr>
-              <tr><td>Word wrap</td><td>Wraps long lines instead of scrolling sideways.</td></tr>
-              <tr><td>Line numbers</td><td>Shows line numbers next to the text.</td></tr>
-              <tr><td>Suggestion mode</td><td><i>Always</i> shows suggestions as you type a pattern. <i>On command</i> shows them only when you press Ctrl+Space.</td></tr>
-              <tr><td>Highlight mode</td><td><i>Multi-coloured</i> gives each capture its own colour, as in the examples here. <i>Mono-coloured</i> only shades whole matches.</td></tr>
-            </tbody>
-          </table>
-        </div>
       </section>
 
       <div class="next-page">

@@ -11,7 +11,8 @@ using RegexerV2;
 //                           Options.txt (optional): one app option per line, "Exact whitespace" or "Ignore Casing"
 //   docs/pages/             hand-written pages and assets, with these tags:
 //                             <rx-include src="_file.html"></rx-include>          the contents of another file
-//                                                                                 (files starting with _ aren't copied to the site)
+//                                                                                 (files starting with _ aren't copied to the site).
+//                                                                                 Included files can include others.
 //                             <rx-example name="..." title="..."></rx-example>   a full example card
 //                             <rx-output name="..."></rx-output>                 only an example's output
 //                             <rx-find>[[a]]</rx-find>, <rx-replace>[[a]]</rx-replace>   inline highlighted pattern
@@ -79,13 +80,7 @@ return 0;
 
 string RenderPage(string html, string pageName)
 {
-    html = Regex.Replace(html, """<rx-include\s+src="(?<src>[^"]+)"\s*>\s*</rx-include>""", m =>
-    {
-        var path = Path.Combine(pagesDir, m.Groups["src"].Value);
-        if (File.Exists(path)) return File.ReadAllText(path).TrimEnd();
-        unknown.Add($"{pageName}: no file '{m.Groups["src"].Value}' to include");
-        return m.Value;
-    });
+    html = Include(html, []);
     var exampleNumber = 0;
     html = Regex.Replace(html, """<rx-example\s+name="(?<name>[^"]+)"(?:\s+title="(?<title>[^"]*)")?\s*>\s*</rx-example>""", m =>
     {
@@ -105,6 +100,16 @@ string RenderPage(string html, string pageName)
         return m.Value;
     }, RegexOptions.Singleline);
     return html;
+
+    // Included files can include others. "parents" are the files that the text is in, to stop one from including itself.
+    string Include(string text, string[] parents) => Regex.Replace(text, """<rx-include\s+src="(?<src>[^"]+)"\s*>\s*</rx-include>""", m =>
+    {
+        var src = m.Groups["src"].Value;
+        var path = Path.Combine(pagesDir, src);
+        if (File.Exists(path) && !parents.Contains(src)) return Include(File.ReadAllText(path).TrimEnd(), [.. parents, src]);
+        unknown.Add($"{pageName}: " + (parents.Contains(src) ? $"'{src}' includes itself" : $"no file '{src}' to include"));
+        return m.Value;
+    });
 
     bool TryGet(string name, out Example ex)
     {

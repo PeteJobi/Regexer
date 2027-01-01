@@ -66,6 +66,14 @@ a:hover { text-decoration: underline; }
   border-radius: 7px; padding: 4px 6px;
 }
 @media (prefers-color-scheme: dark) { .brand-mark { color: #c08fff; } }
+/* Switches between the engine's docs and those of the programs that use it. */
+.products { display: grid; grid-template-columns: repeat(4, auto); gap: 4px; margin-top: 12px; padding: 4px; background: var(--surface-2); border-radius: 10px; }
+.products a {
+  padding: 6px 4px; border-radius: 7px; text-align: center; white-space: nowrap;
+  font-size: 13.5px; font-weight: 600; color: var(--muted);
+}
+.products a:hover { color: var(--text); text-decoration: none; }
+.products a[aria-current] { background: var(--surface); color: var(--accent); box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
 .nav-toggle { margin-top: 10px; }
 .nav-toggle > summary {
   cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 8px;
@@ -108,6 +116,11 @@ code {
   background: var(--code-bg); border: 1px solid var(--border);
   border-radius: 5px; padding: 1px 5px;
   overflow-wrap: anywhere;
+}
+kbd {
+  font-family: var(--sans); font-size: 0.85em; white-space: nowrap;
+  background: var(--code-bg); border: 1px solid var(--border); border-bottom-width: 2px;
+  border-radius: 5px; padding: 1px 6px;
 }
 /* A placeholder in a pattern template, standing for whatever you write there. */
 code.rx .rx-ph { font-style: italic; font-weight: 400; }
@@ -224,6 +237,7 @@ table.ref td:first-child { white-space: nowrap; }
   /* The menu is always open on wide screens (the page script opens it), so its button isn't needed. */
   .nav-toggle > summary { display: none; }
   .nav-toggle { margin-top: 18px; }
+  .products { grid-template-columns: 1fr 1fr; margin-top: 18px; }
   main { padding: 48px 56px 120px; }
   .content { margin: 0; }
   h1 { font-size: 38px; }
@@ -266,6 +280,13 @@ table.ref td:first-child { white-space: nowrap; }
   background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px;
 }
 .feature h2 { font-size: 18px; margin: 0 0 6px; }
+.feature h3 { font-size: 18px; margin: 0 0 6px; }
+.home-heading { font-size: 24px; margin: 0; padding: 0; border: none; }
+.home-heading + .features { margin-top: 14px; }
+.soon {
+  font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-soft);
+  border-radius: 999px; padding: 2px 9px; margin-left: 4px; vertical-align: 2px;
+}
 .feature p { margin: 0 0 10px; color: var(--muted); }
 .feature a { font-weight: 600; }
 
@@ -273,6 +294,7 @@ table.ref td:first-child { white-space: nowrap; }
   text-align: center; background: var(--accent-soft); border-radius: 16px; padding: 32px 20px;
 }
 .home-cta h2 { margin: 0 0 6px; font-size: 24px; }
+.feature h2, .home-cta h2 { border: none; padding: 0; }
 .home-cta p { margin: 0 0 18px; color: var(--muted); }
 
 .home-footer {

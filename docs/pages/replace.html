@@ -4,21 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Replace patterns · Regexer Documentation</title>
-<meta name="description" content="Everything you can do with captures in Regexer's Replace box: change case, repeat text, do arithmetic, number matches, add text to chosen matches, and sort lists.">
+<meta name="description" content="Everything you can do with captures in a Regexer Replace pattern: change case, repeat text, do arithmetic, number matches, add text to chosen matches, and sort lists.">
 <link rel="stylesheet" href="assets/docs.css">
 <link rel="stylesheet" href="assets/highlight.css">
 </head>
 <body>
 <div class="layout">
 
-<rx-include src="_nav.html"></rx-include>
+<rx-include src="_nav-engine.html"></rx-include>
 
   <main>
     <div class="content">
 
       <h1>Replace patterns</h1>
       <p class="lede">
-        What goes in the Replace box: the captures from Find, and options that change them on the way out.
+        What goes in Replace: the captures from Find, and options that change them on the way out.
       </p>
 
       <!-- ===================================================================== -->
@@ -30,7 +30,7 @@
         </p>
         <p>
           A name that isn't in Find isn't a capture, so it's written out as it is.
-          If you see <rx-replace>[[something]]</rx-replace> in the Output, check its spelling in both boxes.
+          If you see <rx-replace>[[something]]</rx-replace> in the Output, check its spelling in both Find and Replace.
         </p>
         <p>The options on this page go after the name and a bar, as in Find: <rx-replace>[[name|c|u]]</rx-replace>.</p>
       </section>

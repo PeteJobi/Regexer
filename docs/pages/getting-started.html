@@ -11,7 +11,7 @@
 <body>
 <div class="layout">
 
-<rx-include src="_nav.html"></rx-include>
+<rx-include src="_nav-engine.html"></rx-include>
 
   <main>
     <div class="content">
@@ -30,8 +30,8 @@
       </section>
 
       <section id="four-boxes">
-        <h2>The four boxes</h2>
-        <p>Regexer has four text boxes:</p>
+        <h2>Input, Find, Replace and Output</h2>
+        <p>Regexer works with four pieces of text:</p>
         <div class="boxes">
           <div class="box"><b>Input</b><p>The text you want to search through.</p></div>
           <div class="box"><b>Find</b><p>What to look for. It's plain text, with <rx-find>[[placeholders]]</rx-find> for the parts that change.</p></div>
@@ -41,6 +41,11 @@
         <p>
           Anything inside double square brackets is a <em>pattern</em>. Anything outside is matched exactly as written,
           so you don't need to escape characters such as <code>.</code>, <code>(</code> or <code>?</code>.
+        </p>
+        <p>
+          The <a href="app.html">app</a> has a box for each of them. The <a href="visual-studio.html">Visual Studio extension</a>
+          only has boxes for Find and Replace, because it works directly on your files.
+          The patterns are the same in both, and that's what these pages are about.
         </p>
         <p>
           The examples below are coloured the way the app colours them. Patterns are shaded grey.

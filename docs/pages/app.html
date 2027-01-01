@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Standalone app · Regexer Documentation</title>
+<meta name="description" content="How to use the Regexer app for Windows: its boxes and tabs, files, suggestions, templates and preferences.">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/highlight.css">
+</head>
+<body>
+<div class="layout">
+
+<rx-include src="_nav-app.html"></rx-include>
+
+  <main>
+    <div class="content">
+
+      <h1>Standalone app</h1>
+      <p class="lede">
+        The app for Windows. Paste or open some text, type your patterns, and see the result as you type.
+        This page is about the app itself. For the patterns, see <a href="getting-started.html">Getting started</a>.
+      </p>
+
+      <!-- ===================================================================== -->
+      <section id="install">
+        <h2>Install</h2>
+        <p>Download <code>RegexerUIV2.exe</code> from the <a href="https://github.com/PeteJobi/Regexer/releases" rel="noopener">releases page</a>. There's nothing to install. Each version has two releases:</p>
+        <ul>
+          <li>The <b>self-contained</b> release runs as it is.</li>
+          <li>The regular release is smaller, but needs the <a href="https://dotnet.microsoft.com/en-us/download" rel="noopener">.NET Desktop Runtime</a>.</li>
+        </ul>
+        <p>Regexer is made for Windows 10 and 11, and hasn't been tested on other versions.</p>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="window">
+        <h2>The window</h2>
+        <p>The window has four boxes:</p>
+        <div class="boxes">
+          <div class="box"><b>Input</b><p>The text to search through. Type or paste it, or open a file.</p></div>
+          <div class="box"><b>Find</b><p>The pattern to look for.</p></div>
+          <div class="box"><b>Replace</b><p>What each match becomes.</p></div>
+          <div class="box"><b>Output</b><p>The result. You can copy from it, but not type in it.</p></div>
+        </div>
+        <p>
+          The Output updates as you type in any of the other three. If nothing matches, it says <i>No matches found</i>.
+          For large inputs, you can choose to <a href="#preferences">update it only when you click a button</a>.
+        </p>
+        <p>Undo with <kbd>Ctrl</kbd>+<kbd>Z</kbd>, and redo with <kbd>Ctrl</kbd>+<kbd>Y</kbd> or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>.</p>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="matches">
+        <h2>Looking at the matches</h2>
+        <p>
+          In the Input and the Output, every match is shaded, and the text of each capture has its own colour.
+          The two arrow buttons at the top scroll both boxes to the previous or next match, and the number of matches is next to them.
+        </p>
+        <p>The Input and the Output each have three tabs:</p>
+        <ul>
+          <li><b>Input</b> or <b>Output</b>: the whole text.</li>
+          <li><b>Matches</b>: only the text of the matches, one after the other, in alternating shades.</li>
+          <li>
+            <b>Sub matches</b>: a table with a row for each match and a column for each capture, with the captures' positions in the text.
+            It's the quickest way to see why a pattern doesn't capture what you expected.
+          </li>
+        </ul>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="files">
+        <h2>Files</h2>
+        <p>The <b>File</b> menu has these commands:</p>
+        <div class="table-wrap">
+          <table class="ref stack">
+            <tr><th>Command</th><th>What it does</th></tr>
+            <tr><td>Open input</td><td>Reads a text file into the Input.</td></tr>
+            <tr><td>Save output</td><td>Writes the Output to a file. It suggests the file you opened, so check the name if you want to keep the original.</td></tr>
+            <tr><td>Copy output to input</td><td>Makes the Output the new Input, so you can run another pattern on the result.</td></tr>
+            <tr><td>Clear patterns</td><td>Empties Find and Replace.</td></tr>
+            <tr><td>Clear all</td><td>Empties Find, Replace and the Input.</td></tr>
+          </table>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="suggestions">
+        <h2>Suggestions</h2>
+        <p>
+          Type <code>[[</code> in Find or Replace, and the app lists what can come next, with an explanation of each.
+          Press <kbd>Ctrl</kbd>+<kbd>Space</kbd> to bring the list up yourself.
+        </p>
+        <p>If nothing shows, either the pattern so far isn't valid or the cursor isn't in one.</p>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="templates">
+        <h2>Templates</h2>
+        <p>A template is a Find and Replace pair that you've saved under a name.</p>
+        <ul>
+          <li><b>Save template</b> saves the current pair. It asks before replacing a template with the same name.</li>
+          <li>Choose a template from the list at the top to put it in Find and Replace.</li>
+          <li><b>Delete template</b> deletes the chosen one, after asking.</li>
+        </ul>
+        <p>
+          Templates are text files in a <code>RegexerTemplates</code> folder, normally next to the app. Copy the files to share them.
+          The <a href="visual-studio.html#templates">Visual Studio extension</a> can use the same folder.
+        </p>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="preferences">
+        <h2>Preferences</h2>
+        <p>These are in the <b>Preferences</b> menu. The app doesn't remember them after you close it.</p>
+        <div class="table-wrap">
+          <table class="ref stack">
+            <tr><th>Preference</th><th>What it does</th></tr>
+            <tr><td>Process on button click</td><td>Off: the Output updates as you type. On: it updates only when you click <b>Find and Replace</b> or press <kbd>F3</kbd>, which helps with large inputs.</td></tr>
+            <tr><td>Sync tabs</td><td>Switching tabs in the Input also switches the Output's, and the other way round. On by default.</td></tr>
+            <tr><td>Sync scroll</td><td>Scrolling the Input or the Output scrolls the other one with it. On by default.</td></tr>
+            <tr><td>Word wrap</td><td>Wraps long lines in the Input and Output instead of scrolling sideways.</td></tr>
+            <tr><td>Line numbers</td><td>Shows line numbers in the Input and Output.</td></tr>
+            <tr><td><a href="more.html#exact-whitespace">Exact whitespace</a></td><td>Spaces and tabs in Find have to match exactly.</td></tr>
+            <tr><td><a href="more.html#ignore-casing">Ignore Casing</a></td><td>Letters match in upper or lower case.</td></tr>
+            <tr><td>Suggestion mode</td><td><i>Always</i> shows <a href="#suggestions">suggestions</a> as you type. <i>On command</i> shows them only when you press <kbd>Ctrl</kbd>+<kbd>Space</kbd>.</td></tr>
+            <tr><td>Highlight mode</td><td><i>Multi-coloured</i> gives each capture its own colour. <i>Mono-coloured</i> only shades whole matches.</td></tr>
+          </table>
+        </div>
+      </section>
+
+      <div class="next-page">
+        <span>Patterns</span>
+        <a href="getting-started.html">Learn to write Find and Replace patterns →</a>
+      </div>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

@@ -11,7 +11,7 @@
 <body>
 <div class="layout">
 
-<rx-include src="_nav.html"></rx-include>
+<rx-include src="_nav-engine.html"></rx-include>
 
   <main>
     <div class="content">
@@ -77,9 +77,12 @@
         <ol>
           <li>Paste one piece of the code into Find. It matches itself, so you start with something that works.</li>
           <li>Swap the parts that change for captures, and blocks of code for <rx-find>[[name|ml]]</rx-find>.</li>
-          <li>Look in the Input for pieces that aren't highlighted yet. Turn whatever makes them different into an optional part, and repeat until they all match.</li>
+          <li>Look for pieces of the old code that aren't highlighted yet. Turn whatever makes them different into an optional part, and repeat until they all match.</li>
           <li>Write the new code in Replace.</li>
-          <li>Save the pair as a template if you'll need it for other files.</li>
+          <li>
+            Save the pair as a template if you'll need it again. The <a href="app.html#templates">app</a> and the
+            <a href="visual-studio.html#templates">Visual Studio extension</a> use the same template files.
+          </li>
         </ol>
 
         <div class="callout warn">
