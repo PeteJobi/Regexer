@@ -86,8 +86,9 @@
           <span class="ct">Check for anything left over</span>
           <p>
             Search the Output for the old code, here <code>$.ajax</code>, in case something didn't match.
-            A common reason is an empty line inside an indented block: it needs the same indentation as the lines around it,
-            and many editors remove that.
+            A common reason is an empty line inside an indented block, because most editors leave those without the indentation.
+            Use <a href="find.html#empty-lines"><code>x</code></a> for blocks that can have them, as in <rx-find>[[done|ml|x]]</rx-find>,
+            and <a href="more.html#no-indentation"><rx-find in="a&#10;…">[[~]]</rx-find></a> for an empty line between other lines.
           </p>
         </div>
       </section>

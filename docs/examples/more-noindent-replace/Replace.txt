@@ -1,0 +1,4 @@
+[[before]];
+[[~]]#if DEBUG
+Log([[text]]);
+[[~]]#endif

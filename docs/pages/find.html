@@ -365,9 +365,30 @@
             and <rx-find>[[name|ml|&lt;2-5&gt;]]</rx-find> sets a number of lines.
           </li>
           <li>Every line must match the line pattern, and its captures are captured again on each line.</li>
-          <li>Lines can be empty, unless the line pattern needs something on them.</li>
+          <li>If the lines are indented, empty lines between them need <a href="#empty-lines"><code>x</code></a>.</li>
         </ul>
         <rx-example name="find-lines-items" title="Rewrite every line of a list"></rx-example>
+
+        <h3 id="empty-lines">Empty lines</h3>
+        <p>
+          Every line of an indented block needs the block's indentation. Most editors leave empty lines without any,
+          so an empty line stops the block. Add <code>x</code> to include those lines too:
+        </p>
+        <rx-example name="find-lines-empty" title="Comment out a function"></rx-example>
+        <p>
+          In Replace, these lines are written as they are. They don't get the <code>//</code>, or anything else
+          you put around <rx-replace>[[body|ml]]</rx-replace> or in its line pattern.
+        </p>
+        <ul>
+          <li><code>x</code> goes with the quantifier, in any order: <rx-find>[[body|ml|gx]]</rx-find>, <rx-find>[[body|ml|x&lt;2-5&gt;]]</rx-find>.</li>
+          <li>The line pattern doesn't have to match these lines. Its captures aren't captured on them.</li>
+          <li>They count as lines, both for a number of lines and for <a href="replace.html#match-numbers"><code>##</code></a>.</li>
+          <li>
+            An empty line that does have the block's indentation is an ordinary line, with or without <code>x</code>.
+            The line pattern has to match it, and Replace adds text to it. So <code>x</code> makes no difference
+            to a block that isn't indented.
+          </li>
+        </ul>
 
         <h3>Without a name</h3>
         <p>

@@ -1,0 +1,6 @@
+void Save()
+{
+    Open();
+    Log("saving");
+    Write();
+}

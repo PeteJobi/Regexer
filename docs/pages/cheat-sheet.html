@@ -60,8 +60,10 @@
             <tr><td><rx-find>[[name|m|{«separator=,»}]]</rx-find></td><td><a href="find.html#repeated-items">A list of items</a> with a regex separator</td></tr>
             <tr><td><rx-find>[[name|m|{«separator=,»}|«quantifier=g»|«item pattern=[[item]]»]]</rx-find></td><td>A list with a number of items and a pattern for each</td></tr>
             <tr><td><rx-find>[[name|ml|«quantifier=g»|«line pattern=[[line]]»]]</rx-find></td><td><a href="find.html#blocks-of-lines">A block of whole lines</a>. Must be alone on its line</td></tr>
+            <tr><td><rx-find>[[name|ml|x]]</rx-find></td><td>The same, including <a href="find.html#empty-lines">empty lines without the indentation</a></td></tr>
             <tr><td><rx-find>[[name|u|«text=text»]]</rx-find></td><td><a href="find.html#any-order">Optional items in any order</a>, next to each other or on separate lines</td></tr>
             <tr><td><rx-find>[[^]]</rx-find>, <rx-find>[[$]]</rx-find></td><td><a href="find.html#start-end">The start and end of a line</a>, at the start and end of the pattern</td></tr>
+            <tr><td><rx-find in="a&#10;…">[[~]]</rx-find></td><td><a href="more.html#no-indentation">A line without the match's indentation</a>. Goes at the start of the line. By itself, an empty line</td></tr>
           </table>
         </div>
         <p>The name is optional for <code>o</code>, <code>m</code>, <code>ml</code>, <code>u</code>, regex and groups.</p>
@@ -85,6 +87,7 @@
             <tr><td><rx-replace>[[name|m|«separator=, »|«item pattern=[[item]]»]]</rx-replace></td><td><a href="replace.html#lists">Every item of a list</a>, joined by plain text</td></tr>
             <tr><td><rx-replace>[[name|ml|«line pattern=[[line]]»]]</rx-replace></td><td>Every item on its own line</td></tr>
             <tr><td><rx-replace>[[name|m|«separator=, »|«order=&gt;»]]</rx-replace></td><td><a href="replace.html#sorting">The items sorted</a>: <code>&gt;</code>, <code>&lt;</code>, <code>&lt;&gt;</code>, <code>&gt;:label</code>, or several separated by commas</td></tr>
+            <tr><td><rx-replace in="a&#10;…">[[~]]</rx-replace></td><td><a href="more.html#no-indentation">A line that starts at the left edge</a>, without the match's indentation. Goes at the start of the line</td></tr>
           </table>
         </div>
 

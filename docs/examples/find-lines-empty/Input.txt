@@ -1,0 +1,5 @@
+function load() {
+    const url = "/api/books";
+
+    return fetch(url);
+}

@@ -136,7 +136,9 @@ This is a summary. The [cheat sheet](https://petejobi.github.io/Regexer/cheat-sh
 | `[[name(this\|\|that)]]` | One of several alternatives |
 | `[[name\|m\|{, }\|g\|pattern]]` | A list of items with a separator |
 | `[[name\|ml\|g\|pattern]]` | A block of lines |
+| `[[name\|ml\|x]]` | A block of lines, including empty ones that aren't indented |
 | `[[name\|u\|text]]` | Optional items in any order |
+| `[[~]]` | A line that isn't indented like the rest of the match. By itself, an empty line |
 
 ### [Replace](https://petejobi.github.io/Regexer/replace.html)
 
@@ -150,6 +152,7 @@ This is a summary. The [cheat sheet](https://petejobi.github.io/Regexer/cheat-sh
 | `[[name\|o\|text]]` | Some text, only if `name` was found |
 | `[[name\|m\|, \|>]]` | A list, sorted or reversed if you like |
 | `[[name\|ml\|- [[item]]]]` | A block, with each line rewritten |
+| `[[~]]` | A line at the left edge, without the match's indentation |
 
 ## Download
 

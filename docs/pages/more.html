@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Whitespace, escaping and options · Regexer Documentation</title>
-<meta name="description" content="How Regexer treats spaces, tabs and indentation, how to write a literal [[ or ]], and the options that change how patterns match.">
+<meta name="description" content="How Regexer treats spaces, tabs and indentation, lines that start at the left edge, how to write a literal [[ or ]], and the options that change how patterns match.">
 <link rel="stylesheet" href="assets/docs.css">
 <link rel="stylesheet" href="assets/highlight.css">
 </head>
@@ -70,6 +70,30 @@
             a multi-line placeholder are the indentation each of its lines must have, relative to the first line of the match.
           </p>
         </div>
+
+        <h3 id="no-indentation">Lines without the indentation</h3>
+        <p>
+          Some lines in indented code start at the left edge, most often empty ones.
+          Put <rx-find in="a&#10;…">[[~]]</rx-find> at the start of a line in the pattern, and that line doesn't need the match's indentation.
+          By itself, it matches an empty line:
+        </p>
+        <rx-example name="more-noindent-empty" title="Join two lines with an empty line between them"></rx-example>
+        <p>
+          Without <rx-find in="a&#10;…">[[~]]</rx-find>, the empty line in Find would need the same four spaces as the lines around it,
+          and nothing would match.
+        </p>
+        <p>In Replace, <rx-replace in="a&#10;…">[[~]]</rx-replace> puts a line at the left edge, whatever the match's indentation is:</p>
+        <rx-example name="more-noindent-replace" title="Add lines at the left edge"></rx-example>
+        <ul>
+          <li>
+            Text after <rx-find in="a&#10;…">[[~]]</rx-find> is part of the line. In Find, <rx-find>#if [[name|w]]</rx-find> after it matches
+            an <code>#if</code> at the left edge.
+          </li>
+          <li>Spaces after it are the line's own indentation, counted from the left edge.</li>
+          <li>It has to be the first thing on its line, and it can't be on the first line of the pattern. Anywhere else, it's plain text.</li>
+          <li>It can go in front of an <a href="find.html#blocks-of-lines"><code>ml</code></a>, and then applies to every line of the block.</li>
+        </ul>
+        <p>For empty lines <em>inside</em> a block of lines, use <a href="find.html#empty-lines"><code>x</code></a> instead.</p>
       </section>
 
       <!-- ===================================================================== -->

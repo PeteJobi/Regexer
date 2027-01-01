@@ -1,0 +1,8 @@
+void Save()
+{
+    Open();
+#if DEBUG
+    Log("saving");
+#endif
+    Write();
+}
