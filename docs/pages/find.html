@@ -450,11 +450,21 @@
           <span class="ct">Items that aren't listed can end up inside a capture</span>
           <p>
             The group doesn't reject unlisted items by itself. With <code>&lt;img src="a.png" width="5"&gt;</code>,
-            the example above still matches, and <rx-find>[[src]]</rx-find> captures <code>a.png" width="5</code>.
+            the first example still matches, and <rx-find>[[src]]</rx-find> captures <code>a.png" width="5</code>.
             To prevent that, stop the capture from growing over a quote with a <a href="#custom-regex">custom regex</a>:
             <rx-find>[[src{[^"]+}]]</rx-find>. The line with <code>width</code> then doesn't match at all.
           </p>
         </div>
+        <h3 id="any-order-specific">Put specific items first</h3>
+        <p>
+          When more than one item can match the same text, the one written first in the pattern gets it.
+          So write the most specific item first and the least specific last. Here, <code>text="app"</code> fits both items:
+        </p>
+        <rx-example name="find-any-order-specific" title="A specific value before any value"></rx-example>
+        <p>
+          The other way round, <rx-find>&lt;[[other|u|text="[[text]]"]] [[app|u|text="app"]]/></rx-find> never finds <code>app</code>,
+          because <code>other</code> matches every <code>text</code>. The first line would then become <code>Other: app</code>.
+        </p>
       </section>
 
       <!-- ===================================================================== -->

@@ -1,0 +1,1 @@
+<[[app|u|text="app"]] [[other|u|text="[[text]]"]]/>
